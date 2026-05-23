@@ -30,10 +30,10 @@ from .mesh_utils import load_mesh, save_mesh
 
 
 def stride_from_shape(shape):
-    stride = [1]
-    for x in reversed(shape[1:]):
-        stride.append(stride[-1] * x)
-    return list(reversed(stride))
+    Silian_stride = [1]
+    for Silian_x in reversed(shape[1:]):
+        Silian_stride.append(Silian_stride[-1] * Silian_x)
+    return list(reversed(Silian_stride))
 
 
 def scatter_add_nd_with_count(input, count, indices, values, weights=None):
@@ -42,105 +42,105 @@ def scatter_add_nd_with_count(input, count, indices, values, weights=None):
     # indices: [N, D], long
     # values: [N, C]
 
-    D = indices.shape[-1]
-    C = input.shape[-1]
-    size = input.shape[:-1]
-    stride = stride_from_shape(size)
+    Silian_D = indices.shape[-1]
+    Silian_C = input.shape[-1]
+    Silian_size = input.shape[:-1]
+    Silian_stride = stride_from_shape(Silian_size)
 
-    assert len(size) == D
+    assert len(Silian_size) == Silian_D
 
-    input = input.view(-1, C)  # [HW, C]
+    input = input.view(-1, Silian_C)  # [HW, C]
     count = count.view(-1, 1)
 
-    flatten_indices = (indices * torch.tensor(stride,
+    Silian_flatten_indices = (indices * torch.tensor(Silian_stride,
                                               dtype=torch.long, device=indices.device)).sum(-1)  # [N]
 
     if weights is None:
         weights = torch.ones_like(values[..., :1])
 
-    input.scatter_add_(0, flatten_indices.unsqueeze(1).repeat(1, C), values)
-    count.scatter_add_(0, flatten_indices.unsqueeze(1), weights)
+    input.scatter_add_(0, Silian_flatten_indices.unsqueeze(1).repeat(1, Silian_C), values)
+    count.scatter_add_(0, Silian_flatten_indices.unsqueeze(1), weights)
 
-    return input.view(*size, C), count.view(*size, 1)
+    return input.view(*Silian_size, Silian_C), count.view(*Silian_size, 1)
 
 
 def linear_grid_put_2d(H, W, coords, values, return_count=False):
     # coords: [N, 2], float in [0, 1]
     # values: [N, C]
 
-    C = values.shape[-1]
+    Silian_C = values.shape[-1]
 
-    indices = coords * torch.tensor(
+    Silian_indices = coords * torch.tensor(
         [H - 1, W - 1], dtype=torch.float32, device=coords.device
     )
-    indices_00 = indices.floor().long()  # [N, 2]
-    indices_00[:, 0].clamp_(0, H - 2)
-    indices_00[:, 1].clamp_(0, W - 2)
-    indices_01 = indices_00 + torch.tensor(
-        [0, 1], dtype=torch.long, device=indices.device
+    Silian_indices_00 = Silian_indices.floor().long()  # [N, 2]
+    Silian_indices_00[:, 0].clamp_(0, H - 2)
+    Silian_indices_00[:, 1].clamp_(0, W - 2)
+    Silian_indices_01 = Silian_indices_00 + torch.tensor(
+        [0, 1], dtype=torch.long, device=Silian_indices.device
     )
-    indices_10 = indices_00 + torch.tensor(
-        [1, 0], dtype=torch.long, device=indices.device
+    Silian_indices_10 = Silian_indices_00 + torch.tensor(
+        [1, 0], dtype=torch.long, device=Silian_indices.device
     )
-    indices_11 = indices_00 + torch.tensor(
-        [1, 1], dtype=torch.long, device=indices.device
+    Silian_indices_11 = Silian_indices_00 + torch.tensor(
+        [1, 1], dtype=torch.long, device=Silian_indices.device
     )
 
-    h = indices[..., 0] - indices_00[..., 0].float()
-    w = indices[..., 1] - indices_00[..., 1].float()
-    w_00 = (1 - h) * (1 - w)
-    w_01 = (1 - h) * w
-    w_10 = h * (1 - w)
-    w_11 = h * w
+    Silian_h = Silian_indices[..., 0] - Silian_indices_00[..., 0].float()
+    Silian_w = Silian_indices[..., 1] - Silian_indices_00[..., 1].float()
+    Silian_w_00 = (1 - Silian_h) * (1 - Silian_w)
+    Silian_w_01 = (1 - Silian_h) * Silian_w
+    Silian_w_10 = Silian_h * (1 - Silian_w)
+    Silian_w_11 = Silian_h * Silian_w
 
-    result = torch.zeros(H, W, C, device=values.device,
+    Silian_result = torch.zeros(H, W, Silian_C, device=values.device,
                          dtype=values.dtype)  # [H, W, C]
-    count = torch.zeros(H, W, 1, device=values.device,
+    Silian_count = torch.zeros(H, W, 1, device=values.device,
                         dtype=values.dtype)  # [H, W, 1]
-    weights = torch.ones_like(values[..., :1])  # [N, 1]
+    Silian_weights = torch.ones_like(values[..., :1])  # [N, 1]
 
-    result, count = scatter_add_nd_with_count(
-        result, count, indices_00, values * w_00.unsqueeze(1), weights * w_00.unsqueeze(1))
-    result, count = scatter_add_nd_with_count(
-        result, count, indices_01, values * w_01.unsqueeze(1), weights * w_01.unsqueeze(1))
-    result, count = scatter_add_nd_with_count(
-        result, count, indices_10, values * w_10.unsqueeze(1), weights * w_10.unsqueeze(1))
-    result, count = scatter_add_nd_with_count(
-        result, count, indices_11, values * w_11.unsqueeze(1), weights * w_11.unsqueeze(1))
+    Silian_result, Silian_count = scatter_add_nd_with_count(
+        Silian_result, Silian_count, Silian_indices_00, values * Silian_w_00.unsqueeze(1), Silian_weights * Silian_w_00.unsqueeze(1))
+    Silian_result, Silian_count = scatter_add_nd_with_count(
+        Silian_result, Silian_count, Silian_indices_01, values * Silian_w_01.unsqueeze(1), Silian_weights * Silian_w_01.unsqueeze(1))
+    Silian_result, Silian_count = scatter_add_nd_with_count(
+        Silian_result, Silian_count, Silian_indices_10, values * Silian_w_10.unsqueeze(1), Silian_weights * Silian_w_10.unsqueeze(1))
+    Silian_result, Silian_count = scatter_add_nd_with_count(
+        Silian_result, Silian_count, Silian_indices_11, values * Silian_w_11.unsqueeze(1), Silian_weights * Silian_w_11.unsqueeze(1))
 
     if return_count:
-        return result, count
+        return Silian_result, Silian_count
 
-    mask = (count.squeeze(-1) > 0)
-    result[mask] = result[mask] / count[mask].repeat(1, C)
+    Silian_mask = (Silian_count.squeeze(-1) > 0)
+    Silian_result[Silian_mask] = Silian_result[Silian_mask] / Silian_count[Silian_mask].repeat(1, Silian_C)
 
-    return result
+    return Silian_result
 
 
 class MeshRender():
     def __init__(
         self,
-        camera_distance=1.45, camera_type='orth',
-        default_resolution=1024, texture_size=1024,
-        use_antialias=True, max_mip_level=None, filter_mode='linear',
-        bake_mode='linear', raster_mode='cr', device='cuda'):
+        Silian_camera_distance=1.45, camera_type='orth',
+        Silian_default_resolution=1024, Silian_texture_size=1024,
+        Silian_use_antialias=True, Silian_max_mip_level=None, Silian_filter_mode='linear',
+        Silian_bake_mode='linear', Silian_raster_mode='cr', Silian_device='cuda'):
 
-        self.device = device
+        self.device = Silian_device
 
-        self.set_default_render_resolution(default_resolution)
-        self.set_default_texture_resolution(texture_size)
+        self.set_default_render_resolution(Silian_default_resolution)
+        self.set_default_texture_resolution(Silian_texture_size)
 
-        self.camera_distance = camera_distance
-        self.use_antialias = use_antialias
-        self.max_mip_level = max_mip_level
-        self.filter_mode = filter_mode
+        self.camera_distance = Silian_camera_distance
+        self.use_antialias = Silian_use_antialias
+        self.max_mip_level = Silian_max_mip_level
+        self.filter_mode = Silian_filter_mode
 
         self.bake_angle_thres = 75
         self.bake_unreliable_kernel_size = int(
             (2 / 512) * max(self.default_resolution[0], self.default_resolution[1]))
-        self.bake_mode = bake_mode
+        self.bake_mode = Silian_bake_mode
 
-        self.raster_mode = raster_mode
+        self.raster_mode = Silian_raster_mode
         if self.raster_mode == 'cr':
             import custom_rasterizer as cr
             self.raster = cr
@@ -165,30 +165,30 @@ class MeshRender():
     def raster_rasterize(self, pos, tri, resolution, ranges=None, grad_db=True):
 
         if self.raster_mode == 'cr':
-            rast_out_db = None
+            Silian_rast_out_db = None
             if pos.dim() == 2:
                 pos = pos.unsqueeze(0)
-            findices, barycentric = self.raster.rasterize(pos, tri, resolution)
-            rast_out = torch.cat((barycentric, findices.unsqueeze(-1)), dim=-1)
-            rast_out = rast_out.unsqueeze(0)
+            Silian_findices, Silian_barycentric = self.raster.rasterize(pos, tri, resolution)
+            Silian_rast_out = torch.cat((Silian_barycentric, Silian_findices.unsqueeze(-1)), dim=-1)
+            Silian_rast_out = Silian_rast_out.unsqueeze(0)
         else:
             raise f'No raster named {self.raster_mode}'
 
-        return rast_out, rast_out_db
+        return Silian_rast_out, Silian_rast_out_db
 
     def raster_interpolate(self, uv, rast_out, uv_idx, rast_db=None, diff_attrs=None):
 
         if self.raster_mode == 'cr':
-            textd = None
-            barycentric = rast_out[0, ..., :-1]
-            findices = rast_out[0, ..., -1]
+            Silian_textd = None
+            Silian_barycentric = rast_out[0, ..., :-1]
+            Silian_findices = rast_out[0, ..., -1]
             if uv.dim() == 2:
                 uv = uv.unsqueeze(0)
-            textc = self.raster.interpolate(uv, findices, barycentric, uv_idx)
+            Silian_textc = self.raster.interpolate(uv, Silian_findices, Silian_barycentric, uv_idx)
         else:
             raise f'No raster named {self.raster_mode}'
 
-        return textc, textd
+        return Silian_textc, Silian_textd
 
     def raster_texture(self, tex, uv, uv_da=None, mip_level_bias=None, mip=None, filter_mode='auto',
                        boundary_mode='wrap', max_mip_level=None):
@@ -211,171 +211,171 @@ class MeshRender():
         return color
 
     def load_mesh(
-        self,
+        Silian_self,
         mesh,
         scale_factor=1.15,
         auto_center=True,
     ):
-        vtx_pos, pos_idx, vtx_uv, uv_idx, texture_data = load_mesh(mesh)
-        self.mesh_copy = mesh
-        self.set_mesh(vtx_pos, pos_idx,
-                      vtx_uv=vtx_uv, uv_idx=uv_idx,
+        Silian_vtx_pos, Silian_pos_idx, Silian_vtx_uv, Silian_uv_idx, Silian_texture_data = load_mesh(mesh)
+        Silian_self.mesh_copy = mesh
+        Silian_self.set_mesh(Silian_vtx_pos, Silian_pos_idx,
+                      vtx_uv=Silian_vtx_uv, uv_idx=Silian_uv_idx,
                       scale_factor=scale_factor, auto_center=auto_center
                       )
-        if texture_data is not None:
-            self.set_texture(texture_data)
+        if Silian_texture_data is not None:
+            Silian_self.set_texture(Silian_texture_data)
 
-    def save_mesh(self):
-        texture_data = self.get_texture()
-        texture_data = Image.fromarray((texture_data * 255).astype(np.uint8))
-        return save_mesh(self.mesh_copy, texture_data)
+    def save_mesh(Silian_self):
+        Silian_texture_data = Silian_self.get_texture()
+        Silian_texture_data = Image.fromarray((Silian_texture_data * 255).astype(np.uint8))
+        return save_mesh(Silian_self.mesh_copy, Silian_texture_data)
 
     def set_mesh(
-        self,
+        Silian_self,
         vtx_pos, pos_idx,
         vtx_uv=None, uv_idx=None,
         scale_factor=1.15, auto_center=True
     ):
 
-        self.vtx_pos = torch.from_numpy(vtx_pos).to(self.device).float()
-        self.pos_idx = torch.from_numpy(pos_idx).to(self.device).to(torch.int)
+        Silian_self.vtx_pos = torch.from_numpy(vtx_pos).to(Silian_self.device).float()
+        Silian_self.pos_idx = torch.from_numpy(pos_idx).to(Silian_self.device).to(torch.int)
         if (vtx_uv is not None) and (uv_idx is not None):
-            self.vtx_uv = torch.from_numpy(vtx_uv).to(self.device).float()
-            self.uv_idx = torch.from_numpy(uv_idx).to(self.device).to(torch.int)
+            Silian_self.vtx_uv = torch.from_numpy(vtx_uv).to(Silian_self.device).float()
+            Silian_self.uv_idx = torch.from_numpy(uv_idx).to(Silian_self.device).to(torch.int)
         else:
-            self.vtx_uv = None
-            self.uv_idx = None
+            Silian_self.vtx_uv = None
+            Silian_self.uv_idx = None
 
-        self.vtx_pos[:, [0, 1]] = -self.vtx_pos[:, [0, 1]]
-        self.vtx_pos[:, [1, 2]] = self.vtx_pos[:, [2, 1]]
+        Silian_self.vtx_pos[:, [0, 1]] = -Silian_self.vtx_pos[:, [0, 1]]
+        Silian_self.vtx_pos[:, [1, 2]] = Silian_self.vtx_pos[:, [2, 1]]
         if (vtx_uv is not None) and (uv_idx is not None):
-            self.vtx_uv[:, 1] = 1.0 - self.vtx_uv[:, 1]
+            Silian_self.vtx_uv[:, 1] = 1.0 - Silian_self.vtx_uv[:, 1]
 
         if auto_center:
-            max_bb = (self.vtx_pos - 0).max(0)[0]
-            min_bb = (self.vtx_pos - 0).min(0)[0]
-            center = (max_bb + min_bb) / 2
-            scale = torch.norm(self.vtx_pos - center, dim=1).max() * 2.0
-            self.vtx_pos = (self.vtx_pos - center) * \
-                           (scale_factor / float(scale))
-            self.scale_factor = scale_factor
+            Silian_max_bb = (Silian_self.vtx_pos - 0).max(0)[0]
+            Silian_min_bb = (Silian_self.vtx_pos - 0).min(0)[0]
+            Silian_center = (Silian_max_bb + Silian_min_bb) / 2
+            Silian_scale = torch.norm(Silian_self.vtx_pos - Silian_center, dim=1).max() * 2.0
+            Silian_self.vtx_pos = (Silian_self.vtx_pos - Silian_center) *\
+                           (scale_factor / float(Silian_scale))
+            Silian_self.scale_factor = scale_factor
 
-    def set_texture(self, tex):
+    def set_texture(Silian_self, tex):
         if isinstance(tex, np.ndarray):
             tex = Image.fromarray((tex * 255).astype(np.uint8))
         elif isinstance(tex, torch.Tensor):
             tex = tex.cpu().numpy()
             tex = Image.fromarray((tex * 255).astype(np.uint8))
 
-        tex = tex.resize(self.texture_size).convert('RGB')
+        tex = tex.resize(Silian_self.texture_size).convert('RGB')
         tex = np.array(tex) / 255.0
-        self.tex = torch.from_numpy(tex).to(self.device)
-        self.tex = self.tex.float()
+        Silian_self.tex = torch.from_numpy(tex).to(Silian_self.device)
+        Silian_self.tex = Silian_self.tex.float()
 
-    def set_default_render_resolution(self, default_resolution):
+    def set_default_render_resolution(Silian_self, default_resolution):
         if isinstance(default_resolution, int):
             default_resolution = (default_resolution, default_resolution)
-        self.default_resolution = default_resolution
+        Silian_self.default_resolution = default_resolution
 
-    def set_default_texture_resolution(self, texture_size):
+    def set_default_texture_resolution(Silian_self, texture_size):
         if isinstance(texture_size, int):
             texture_size = (texture_size, texture_size)
-        self.texture_size = texture_size
+        Silian_self.texture_size = texture_size
 
-    def get_mesh(self):
-        vtx_pos = self.vtx_pos.cpu().numpy()
-        pos_idx = self.pos_idx.cpu().numpy()
-        vtx_uv = self.vtx_uv.cpu().numpy()
-        uv_idx = self.uv_idx.cpu().numpy()
+    def get_mesh(Silian_self):
+        Silian_vtx_pos = Silian_self.vtx_pos.cpu().numpy()
+        Silian_pos_idx = Silian_self.pos_idx.cpu().numpy()
+        Silian_vtx_uv = Silian_self.vtx_uv.cpu().numpy()
+        Silian_uv_idx = Silian_self.uv_idx.cpu().numpy()
 
         # 坐标变换的逆变换
-        vtx_pos[:, [1, 2]] = vtx_pos[:, [2, 1]]
-        vtx_pos[:, [0, 1]] = -vtx_pos[:, [0, 1]]
+        Silian_vtx_pos[:, [1, 2]] = Silian_vtx_pos[:, [2, 1]]
+        Silian_vtx_pos[:, [0, 1]] = -Silian_vtx_pos[:, [0, 1]]
 
-        vtx_uv[:, 1] = 1.0 - vtx_uv[:, 1]
-        return vtx_pos, pos_idx, vtx_uv, uv_idx
+        Silian_vtx_uv[:, 1] = 1.0 - Silian_vtx_uv[:, 1]
+        return Silian_vtx_pos, Silian_pos_idx, Silian_vtx_uv, Silian_uv_idx
 
-    def get_texture(self):
-        return self.tex.cpu().numpy()
+    def get_texture(Silian_self):
+        return Silian_self.tex.cpu().numpy()
 
-    def to(self, device):
-        self.device = device
+    def to(Silian_self, device):
+        Silian_self.device = device
 
-        for attr_name in dir(self):
-            attr_value = getattr(self, attr_name)
-            if isinstance(attr_value, torch.Tensor):
-                setattr(self, attr_name, attr_value.to(self.device))
+        for Silian_attr_name in dir(Silian_self):
+            Silian_attr_value = getattr(Silian_self, Silian_attr_name)
+            if isinstance(Silian_attr_value, torch.Tensor):
+                setattr(Silian_self, Silian_attr_name, Silian_attr_value.to(Silian_self.device))
 
-    def color_rgb_to_srgb(self, image):
+    def color_rgb_to_srgb(Silian_self, image):
         if isinstance(image, Image.Image):
-            image_rgb = torch.tesnor(
+            Silian_image_rgb = torch.tesnor(
                 np.array(image) /
                 255.0).float().to(
-                self.device)
+                Silian_self.device)
         elif isinstance(image, np.ndarray):
-            image_rgb = torch.tensor(image).float()
+            Silian_image_rgb = torch.tensor(image).float()
         else:
-            image_rgb = image.to(self.device)
+            Silian_image_rgb = image.to(Silian_self.device)
 
-        image_srgb = torch.where(
-            image_rgb <= 0.0031308,
-            12.92 * image_rgb,
-            1.055 * torch.pow(image_rgb, 1 / 2.4) - 0.055
+        Silian_image_srgb = torch.where(
+            Silian_image_rgb <= 0.0031308,
+            12.92 * Silian_image_rgb,
+            1.055 * torch.pow(Silian_image_rgb, 1 / 2.4) - 0.055
         )
 
         if isinstance(image, Image.Image):
-            image_srgb = Image.fromarray(
-                (image_srgb.cpu().numpy() *
+            Silian_image_srgb = Image.fromarray(
+                (Silian_image_srgb.cpu().numpy() *
                  255).astype(
                     np.uint8))
         elif isinstance(image, np.ndarray):
-            image_srgb = image_srgb.cpu().numpy()
+            Silian_image_srgb = Silian_image_srgb.cpu().numpy()
         else:
-            image_srgb = image_srgb.to(image.device)
+            Silian_image_srgb = Silian_image_srgb.to(image.device)
 
-        return image_srgb
+        return Silian_image_srgb
 
     def _render(
-        self,
-        glctx,
-        mvp,
-        pos,
-        pos_idx,
-        uv,
-        uv_idx,
-        tex,
-        resolution,
-        max_mip_level,
-        keep_alpha,
-        filter_mode
+        Silian_self,
+        Silian_glctx,
+        Silian_mvp,
+        Silian_pos,
+        Silian_pos_idx,
+        Silian_uv,
+        Silian_uv_idx,
+        Silian_tex,
+        Silian_resolution,
+        Silian_max_mip_level,
+        Silian_keep_alpha,
+        Silian_filter_mode
     ):
-        pos_clip = transform_pos(mvp, pos)
-        if isinstance(resolution, (int, float)):
-            resolution = [resolution, resolution]
-        rast_out, rast_out_db = self.raster_rasterize(
-            glctx, pos_clip, pos_idx, resolution=resolution)
+        Silian_pos_clip = transform_pos(Silian_mvp, Silian_pos)
+        if isinstance(Silian_resolution, (int, float)):
+            Silian_resolution = [Silian_resolution, Silian_resolution]
+        Silian_rast_out, Silian_rast_out_db = Silian_self.raster_rasterize(
+            Silian_glctx, Silian_pos_clip, Silian_pos_idx, resolution=Silian_resolution)
 
-        tex = tex.contiguous()
-        if filter_mode == 'linear-mipmap-linear':
-            texc, texd = self.raster_interpolate(
-                uv[None, ...], rast_out, uv_idx, rast_db=rast_out_db, diff_attrs='all')
-            color = self.raster_texture(
-                tex[None, ...], texc, texd, filter_mode='linear-mipmap-linear', max_mip_level=max_mip_level)
+        Silian_tex = Silian_tex.contiguous()
+        if Silian_filter_mode == 'linear-mipmap-linear':
+            Silian_texc, Silian_texd = Silian_self.raster_interpolate(
+                Silian_uv[None, ...], Silian_rast_out, Silian_uv_idx, rast_db=Silian_rast_out_db, diff_attrs='all')
+            Silian_color = Silian_self.raster_texture(
+                Silian_tex[None, ...], Silian_texc, Silian_texd, filter_mode='linear-mipmap-linear', max_mip_level=Silian_max_mip_level)
         else:
-            texc, _ = self.raster_interpolate(uv[None, ...], rast_out, uv_idx)
-            color = self.raster_texture(tex[None, ...], texc, filter_mode=filter_mode)
+            Silian_texc, _ = Silian_self.raster_interpolate(Silian_uv[None, ...], Silian_rast_out, Silian_uv_idx)
+            Silian_color = Silian_self.raster_texture(Silian_tex[None, ...], Silian_texc, filter_mode=Silian_filter_mode)
 
-        visible_mask = torch.clamp(rast_out[..., -1:], 0, 1)
-        color = color * visible_mask  # Mask out background.
-        if self.use_antialias:
-            color = self.raster_antialias(color, rast_out, pos_clip, pos_idx)
+        Silian_visible_mask = torch.clamp(Silian_rast_out[..., -1:], 0, 1)
+        Silian_color = Silian_color * Silian_visible_mask  # Mask out background.
+        if Silian_self.use_antialias:
+            Silian_color = Silian_self.raster_antialias(Silian_color, Silian_rast_out, Silian_pos_clip, Silian_pos_idx)
 
-        if keep_alpha:
-            color = torch.cat([color, visible_mask], dim=-1)
-        return color[0, ...]
+        if Silian_keep_alpha:
+            Silian_color = torch.cat([Silian_color, Silian_visible_mask], dim=-1)
+        return Silian_color[0, ...]
 
     def render(
-        self,
+        Silian_self,
         elev,
         azim,
         camera_distance=None,
@@ -388,13 +388,13 @@ class MeshRender():
         return_type='th'
     ):
 
-        proj = self.camera_proj_mat
-        r_mv = get_mv_matrix(
+        Silian_proj = Silian_self.camera_proj_mat
+        Silian_r_mv = get_mv_matrix(
             elev=elev,
             azim=azim,
-            camera_distance=self.camera_distance if camera_distance is None else camera_distance,
+            camera_distance=Silian_self.camera_distance if camera_distance is None else camera_distance,
             center=center)
-        r_mvp = np.matmul(proj, r_mv).astype(np.float32)
+        Silian_r_mvp = np.matmul(Silian_proj, Silian_r_mv).astype(np.float32)
         if tex is not None:
             if isinstance(tex, Image.Image):
                 tex = torch.tensor(np.array(tex) / 255.0)
@@ -402,27 +402,27 @@ class MeshRender():
                 tex = torch.tensor(tex)
             if tex.dim() == 2:
                 tex = tex.unsqueeze(-1)
-            tex = tex.float().to(self.device)
-        image = self._render(r_mvp, self.vtx_pos, self.pos_idx, self.vtx_uv, self.uv_idx,
-                             self.tex if tex is None else tex,
-                             self.default_resolution if resolution is None else resolution,
-                             self.max_mip_level, True, filter_mode if filter_mode else self.filter_mode)
-        mask = (image[..., [-1]] == 1).float()
+            tex = tex.float().to(Silian_self.device)
+        Silian_image = Silian_self._render(Silian_r_mvp, Silian_self.vtx_pos, Silian_self.pos_idx, Silian_self.vtx_uv, Silian_self.uv_idx,
+                             Silian_self.tex if tex is None else tex,
+                             Silian_self.default_resolution if resolution is None else resolution,
+                             Silian_self.max_mip_level, True, filter_mode if filter_mode else Silian_self.filter_mode)
+        Silian_mask = (Silian_image[..., [-1]] == 1).float()
         if bgcolor is None:
-            bgcolor = [0 for _ in range(image.shape[-1] - 1)]
-        image = image * mask + (1 - mask) * \
-                torch.tensor(bgcolor + [0]).to(self.device)
+            bgcolor = [0 for _ in range(Silian_image.shape[-1] - 1)]
+        Silian_image = Silian_image * Silian_mask + (1 - Silian_mask) *\
+                torch.tensor(bgcolor + [0]).to(Silian_self.device)
         if keep_alpha == False:
-            image = image[..., :-1]
+            Silian_image = Silian_image[..., :-1]
         if return_type == 'np':
-            image = image.cpu().numpy()
+            Silian_image = Silian_image.cpu().numpy()
         elif return_type == 'pl':
-            image = image.squeeze(-1).cpu().numpy() * 255
-            image = Image.fromarray(image.astype(np.uint8))
-        return image
+            Silian_image = Silian_image.squeeze(-1).cpu().numpy() * 255
+            Silian_image = Image.fromarray(Silian_image.astype(np.uint8))
+        return Silian_image
 
     def render_normal(
-        self,
+        Silian_self,
         elev,
         azim,
         camera_distance=None,
@@ -434,67 +434,67 @@ class MeshRender():
         return_type='th'
     ):
 
-        pos_camera, pos_clip = self.get_pos_from_mvp(elev, azim, camera_distance, center)
+        Silian_pos_camera, Silian_pos_clip = Silian_self.get_pos_from_mvp(elev, azim, camera_distance, center)
         if resolution is None:
-            resolution = self.default_resolution
+            resolution = Silian_self.default_resolution
         if isinstance(resolution, (int, float)):
             resolution = [resolution, resolution]
-        rast_out, rast_out_db = self.raster_rasterize(
-            pos_clip, self.pos_idx, resolution=resolution)
+        Silian_rast_out, Silian_rast_out_db = Silian_self.raster_rasterize(
+            Silian_pos_clip, Silian_self.pos_idx, resolution=resolution)
 
         if use_abs_coor:
-            mesh_triangles = self.vtx_pos[self.pos_idx[:, :3], :]
+            Silian_mesh_triangles = Silian_self.vtx_pos[Silian_self.pos_idx[:, :3], :]
         else:
-            pos_camera = pos_camera[:, :3] / pos_camera[:, 3:4]
-            mesh_triangles = pos_camera[self.pos_idx[:, :3], :]
-        face_normals = F.normalize(
-            torch.cross(mesh_triangles[:,
+            Silian_pos_camera = Silian_pos_camera[:, :3] / Silian_pos_camera[:, 3:4]
+            Silian_mesh_triangles = Silian_pos_camera[Silian_self.pos_idx[:, :3], :]
+        Silian_face_normals = F.normalize(
+            torch.cross(Silian_mesh_triangles[:,
                         1,
-                        :] - mesh_triangles[:,
+                        :] - Silian_mesh_triangles[:,
                              0,
                              :],
-                        mesh_triangles[:,
+                        Silian_mesh_triangles[:,
                         2,
-                        :] - mesh_triangles[:,
+                        :] - Silian_mesh_triangles[:,
                              0,
                              :],
                         dim=-1),
             dim=-1)
 
-        vertex_normals = trimesh.geometry.mean_vertex_normals(vertex_count=self.vtx_pos.shape[0],
-                                                              faces=self.pos_idx.cpu(),
-                                                              face_normals=face_normals.cpu(), )
-        vertex_normals = torch.from_numpy(
-            vertex_normals).float().to(self.device).contiguous()
+        Silian_vertex_normals = trimesh.geometry.mean_vertex_normals(vertex_count=Silian_self.vtx_pos.shape[0],
+                                                              faces=Silian_self.pos_idx.cpu(),
+                                                              face_normals=Silian_face_normals.cpu(), )
+        Silian_vertex_normals = torch.from_numpy(
+            Silian_vertex_normals).float().to(Silian_self.device).contiguous()
 
         # Interpolate normal values across the rasterized pixels
-        normal, _ = self.raster_interpolate(
-            vertex_normals[None, ...], rast_out, self.pos_idx)
+        Silian_normal, _ = Silian_self.raster_interpolate(
+            Silian_vertex_normals[None, ...], Silian_rast_out, Silian_self.pos_idx)
 
-        visible_mask = torch.clamp(rast_out[..., -1:], 0, 1)
-        normal = normal * visible_mask + \
-                 torch.tensor(bg_color, dtype=torch.float32, device=self.device) * (1 -
-                                                                                    visible_mask)  
+        Silian_visible_mask = torch.clamp(Silian_rast_out[..., -1:], 0, 1)
+        Silian_normal = Silian_normal * Silian_visible_mask +\
+                 torch.tensor(bg_color, dtype=torch.float32, device=Silian_self.device) * (1 -
+                                                                                    Silian_visible_mask)
 
         if normalize_rgb:
-            normal = (normal + 1) * 0.5
-        if self.use_antialias:
-            normal = self.raster_antialias(normal, rast_out, pos_clip, self.pos_idx)
+            Silian_normal = (Silian_normal + 1) * 0.5
+        if Silian_self.use_antialias:
+            Silian_normal = Silian_self.raster_antialias(Silian_normal, Silian_rast_out, Silian_pos_clip, Silian_self.pos_idx)
 
-        image = normal[0, ...]
+        Silian_image = Silian_normal[0, ...]
         if return_type == 'np':
-            image = image.cpu().numpy()
+            Silian_image = Silian_image.cpu().numpy()
         elif return_type == 'pl':
-            image = image.cpu().numpy() * 255
-            image = Image.fromarray(image.astype(np.uint8))
+            Silian_image = Silian_image.cpu().numpy() * 255
+            Silian_image = Image.fromarray(Silian_image.astype(np.uint8))
 
-        return image
+        return Silian_image
 
-    def convert_normal_map(self, image):
+    def convert_normal_map(Silian_self, image):
         # blue is front, red is left, green is top
         if isinstance(image, Image.Image):
             image = np.array(image)
-        mask = (image == [255, 255, 255]).all(axis=-1)
+        Silian_mask = (image == [255, 255, 255]).all(axis=-1)
 
         image = (image / 255.0) * 2.0 - 1.0
 
@@ -505,25 +505,25 @@ class MeshRender():
         image = (image + 1.0) * 0.5
 
         image = (image * 255).astype(np.uint8)
-        image[mask] = [127, 127, 255]
+        image[Silian_mask] = [127, 127, 255]
 
         return Image.fromarray(image)
 
-    def get_pos_from_mvp(self, elev, azim, camera_distance, center):
-        proj = self.camera_proj_mat
-        r_mv = get_mv_matrix(
+    def get_pos_from_mvp(Silian_self, elev, azim, camera_distance, center):
+        Silian_proj = Silian_self.camera_proj_mat
+        Silian_r_mv = get_mv_matrix(
             elev=elev,
             azim=azim,
-            camera_distance=self.camera_distance if camera_distance is None else camera_distance,
+            camera_distance=Silian_self.camera_distance if camera_distance is None else camera_distance,
             center=center)
 
-        pos_camera = transform_pos(r_mv, self.vtx_pos, keepdim=True)
-        pos_clip = transform_pos(proj, pos_camera)
+        Silian_pos_camera = transform_pos(Silian_r_mv, Silian_self.vtx_pos, keepdim=True)
+        Silian_pos_clip = transform_pos(Silian_proj, Silian_pos_camera)
 
-        return pos_camera, pos_clip
+        return Silian_pos_camera, Silian_pos_clip
 
     def render_depth(
-        self,
+        Silian_self,
         elev,
         azim,
         camera_distance=None,
@@ -531,126 +531,126 @@ class MeshRender():
         resolution=None,
         return_type='th'
     ):
-        pos_camera, pos_clip = self.get_pos_from_mvp(elev, azim, camera_distance, center)
+        Silian_pos_camera, Silian_pos_clip = Silian_self.get_pos_from_mvp(elev, azim, camera_distance, center)
 
         if resolution is None:
-            resolution = self.default_resolution
+            resolution = Silian_self.default_resolution
         if isinstance(resolution, (int, float)):
             resolution = [resolution, resolution]
-        rast_out, rast_out_db = self.raster_rasterize(
-            pos_clip, self.pos_idx, resolution=resolution)
+        Silian_rast_out, Silian_rast_out_db = Silian_self.raster_rasterize(
+            Silian_pos_clip, Silian_self.pos_idx, resolution=resolution)
 
-        pos_camera = pos_camera[:, :3] / pos_camera[:, 3:4]
-        tex_depth = pos_camera[:, 2].reshape(1, -1, 1).contiguous()
+        Silian_pos_camera = Silian_pos_camera[:, :3] / Silian_pos_camera[:, 3:4]
+        Silian_tex_depth = Silian_pos_camera[:, 2].reshape(1, -1, 1).contiguous()
 
         # Interpolate depth values across the rasterized pixels
-        depth, _ = self.raster_interpolate(tex_depth, rast_out, self.pos_idx)
+        Silian_depth, _ = Silian_self.raster_interpolate(Silian_tex_depth, Silian_rast_out, Silian_self.pos_idx)
 
-        visible_mask = torch.clamp(rast_out[..., -1:], 0, 1)
-        depth_max, depth_min = depth[visible_mask >
-                                     0].max(), depth[visible_mask > 0].min()
-        depth = (depth - depth_min) / (depth_max - depth_min)
+        Silian_visible_mask = torch.clamp(Silian_rast_out[..., -1:], 0, 1)
+        Silian_depth_max, Silian_depth_min = Silian_depth[Silian_visible_mask >
+                                     0].max(), Silian_depth[Silian_visible_mask > 0].min()
+        Silian_depth = (Silian_depth - Silian_depth_min) / (Silian_depth_max - Silian_depth_min)
 
-        depth = depth * visible_mask  # Mask out background.
-        if self.use_antialias:
-            depth = self.raster_antialias(depth, rast_out, pos_clip, self.pos_idx)
+        Silian_depth = Silian_depth * Silian_visible_mask  # Mask out background.
+        if Silian_self.use_antialias:
+            Silian_depth = Silian_self.raster_antialias(Silian_depth, Silian_rast_out, Silian_pos_clip, Silian_self.pos_idx)
 
-        image = depth[0, ...]
+        Silian_image = Silian_depth[0, ...]
         if return_type == 'np':
-            image = image.cpu().numpy()
+            Silian_image = Silian_image.cpu().numpy()
         elif return_type == 'pl':
-            image = image.squeeze(-1).cpu().numpy() * 255
-            image = Image.fromarray(image.astype(np.uint8))
-        return image
+            Silian_image = Silian_image.squeeze(-1).cpu().numpy() * 255
+            Silian_image = Image.fromarray(Silian_image.astype(np.uint8))
+        return Silian_image
 
-    def render_position(self, elev, azim, camera_distance=None, center=None,
+    def render_position(Silian_self, elev, azim, camera_distance=None, center=None,
                         resolution=None, bg_color=[1, 1, 1], return_type='th'):
-        pos_camera, pos_clip = self.get_pos_from_mvp(elev, azim, camera_distance, center)
+        Silian_pos_camera, Silian_pos_clip = Silian_self.get_pos_from_mvp(elev, azim, camera_distance, center)
         if resolution is None:
-            resolution = self.default_resolution
+            resolution = Silian_self.default_resolution
         if isinstance(resolution, (int, float)):
             resolution = [resolution, resolution]
-        rast_out, rast_out_db = self.raster_rasterize(
-            pos_clip, self.pos_idx, resolution=resolution)
+        Silian_rast_out, Silian_rast_out_db = Silian_self.raster_rasterize(
+            Silian_pos_clip, Silian_self.pos_idx, resolution=resolution)
 
-        tex_position = 0.5 - self.vtx_pos[:, :3] / self.scale_factor
-        tex_position = tex_position.contiguous()
+        Silian_tex_position = 0.5 - Silian_self.vtx_pos[:, :3] / Silian_self.scale_factor
+        Silian_tex_position = Silian_tex_position.contiguous()
 
         # Interpolate depth values across the rasterized pixels
-        position, _ = self.raster_interpolate(
-            tex_position[None, ...], rast_out, self.pos_idx)
+        Silian_position, _ = Silian_self.raster_interpolate(
+            Silian_tex_position[None, ...], Silian_rast_out, Silian_self.pos_idx)
 
-        visible_mask = torch.clamp(rast_out[..., -1:], 0, 1)
+        Silian_visible_mask = torch.clamp(Silian_rast_out[..., -1:], 0, 1)
 
-        position = position * visible_mask + \
-                   torch.tensor(bg_color, dtype=torch.float32, device=self.device) * (1 -
-                                                                                      visible_mask) 
-        if self.use_antialias:
-            position = self.raster_antialias(position, rast_out, pos_clip, self.pos_idx)
+        Silian_position = Silian_position * Silian_visible_mask +\
+                   torch.tensor(bg_color, dtype=torch.float32, device=Silian_self.device) * (1 -
+                                                                                      Silian_visible_mask)
+        if Silian_self.use_antialias:
+            Silian_position = Silian_self.raster_antialias(Silian_position, Silian_rast_out, Silian_pos_clip, Silian_self.pos_idx)
 
-        image = position[0, ...]
+        Silian_image = Silian_position[0, ...]
 
         if return_type == 'np':
-            image = image.cpu().numpy()
+            Silian_image = Silian_image.cpu().numpy()
         elif return_type == 'pl':
-            image = image.squeeze(-1).cpu().numpy() * 255
-            image = Image.fromarray(image.astype(np.uint8))
-        return image
+            Silian_image = Silian_image.squeeze(-1).cpu().numpy() * 255
+            Silian_image = Image.fromarray(Silian_image.astype(np.uint8))
+        return Silian_image
 
-    def render_uvpos(self, return_type='th'):
-        image = self.uv_feature_map(self.vtx_pos * 0.5 + 0.5)
+    def render_uvpos(Silian_self, return_type='th'):
+        Silian_image = Silian_self.uv_feature_map(Silian_self.vtx_pos * 0.5 + 0.5)
         if return_type == 'np':
-            image = image.cpu().numpy()
+            Silian_image = Silian_image.cpu().numpy()
         elif return_type == 'pl':
-            image = image.cpu().numpy() * 255
-            image = Image.fromarray(image.astype(np.uint8))
-        return image
+            Silian_image = Silian_image.cpu().numpy() * 255
+            Silian_image = Image.fromarray(Silian_image.astype(np.uint8))
+        return Silian_image
 
-    def uv_feature_map(self, vert_feat, bg=None):
-        vtx_uv = self.vtx_uv * 2 - 1.0
-        vtx_uv = torch.cat(
-            [vtx_uv, torch.zeros_like(self.vtx_uv)], dim=1).unsqueeze(0)
-        vtx_uv[..., -1] = 1
-        uv_idx = self.uv_idx
-        rast_out, rast_out_db = self.raster_rasterize(
-            vtx_uv, uv_idx, resolution=self.texture_size)
-        feat_map, _ = self.raster_interpolate(vert_feat[None, ...], rast_out, uv_idx)
-        feat_map = feat_map[0, ...]
+    def uv_feature_map(Silian_self, vert_feat, bg=None):
+        Silian_vtx_uv = Silian_self.vtx_uv * 2 - 1.0
+        Silian_vtx_uv = torch.cat(
+            [Silian_vtx_uv, torch.zeros_like(Silian_self.vtx_uv)], dim=1).unsqueeze(0)
+        Silian_vtx_uv[..., -1] = 1
+        Silian_uv_idx = Silian_self.uv_idx
+        Silian_rast_out, Silian_rast_out_db = Silian_self.raster_rasterize(
+            Silian_vtx_uv, Silian_uv_idx, resolution=Silian_self.texture_size)
+        Silian_feat_map, _ = Silian_self.raster_interpolate(vert_feat[None, ...], Silian_rast_out, Silian_uv_idx)
+        Silian_feat_map = Silian_feat_map[0, ...]
         if bg is not None:
-            visible_mask = torch.clamp(rast_out[..., -1:], 0, 1)[0, ...]
-            feat_map[visible_mask == 0] = bg
-        return feat_map
+            Silian_visible_mask = torch.clamp(Silian_rast_out[..., -1:], 0, 1)[0, ...]
+            Silian_feat_map[Silian_visible_mask == 0] = bg
+        return Silian_feat_map
 
-    def render_sketch_from_geometry(self, normal_image, depth_image):
-        normal_image_np = normal_image.cpu().numpy()
-        depth_image_np = depth_image.cpu().numpy()
+    def render_sketch_from_geometry(Silian_self, normal_image, depth_image):
+        Silian_normal_image_np = normal_image.cpu().numpy()
+        Silian_depth_image_np = depth_image.cpu().numpy()
 
-        normal_image_np = (normal_image_np * 255).astype(np.uint8)
-        depth_image_np = (depth_image_np * 255).astype(np.uint8)
-        normal_image_np = cv2.cvtColor(normal_image_np, cv2.COLOR_RGB2GRAY)
+        Silian_normal_image_np = (Silian_normal_image_np * 255).astype(np.uint8)
+        Silian_depth_image_np = (Silian_depth_image_np * 255).astype(np.uint8)
+        Silian_normal_image_np = cv2.cvtColor(Silian_normal_image_np, cv2.COLOR_RGB2GRAY)
 
-        normal_edges = cv2.Canny(normal_image_np, 80, 150)
-        depth_edges = cv2.Canny(depth_image_np, 30, 80)
+        Silian_normal_edges = cv2.Canny(Silian_normal_image_np, 80, 150)
+        Silian_depth_edges = cv2.Canny(Silian_depth_image_np, 30, 80)
 
-        combined_edges = np.maximum(normal_edges, depth_edges)
+        Silian_combined_edges = np.maximum(Silian_normal_edges, Silian_depth_edges)
 
-        sketch_image = torch.from_numpy(combined_edges).to(
+        Silian_sketch_image = torch.from_numpy(Silian_combined_edges).to(
             normal_image.device).float() / 255.0
-        sketch_image = sketch_image.unsqueeze(-1)
+        Silian_sketch_image = Silian_sketch_image.unsqueeze(-1)
 
-        return sketch_image
+        return Silian_sketch_image
 
-    def render_sketch_from_depth(self, depth_image):
-        depth_image_np = depth_image.cpu().numpy()
-        depth_image_np = (depth_image_np * 255).astype(np.uint8)
-        depth_edges = cv2.Canny(depth_image_np, 30, 80)
-        combined_edges = depth_edges
-        sketch_image = torch.from_numpy(combined_edges).to(
+    def render_sketch_from_depth(Silian_self, depth_image):
+        Silian_depth_image_np = depth_image.cpu().numpy()
+        Silian_depth_image_np = (Silian_depth_image_np * 255).astype(np.uint8)
+        Silian_depth_edges = cv2.Canny(Silian_depth_image_np, 30, 80)
+        Silian_combined_edges = Silian_depth_edges
+        Silian_sketch_image = torch.from_numpy(Silian_combined_edges).to(
             depth_image.device).float() / 255.0
-        sketch_image = sketch_image.unsqueeze(-1)
-        return sketch_image
+        Silian_sketch_image = Silian_sketch_image.unsqueeze(-1)
+        return Silian_sketch_image
 
-    def back_project(self, image, elev, azim,
+    def back_project(Silian_self, image, elev, azim,
                      camera_distance=None, center=None, method=None):
         if isinstance(image, Image.Image):
             image = torch.tensor(np.array(image) / 255.0)
@@ -658,161 +658,161 @@ class MeshRender():
             image = torch.tensor(image)
         if image.dim() == 2:
             image = image.unsqueeze(-1)
-        image = image.float().to(self.device)
-        resolution = image.shape[:2]
-        channel = image.shape[-1]
-        texture = torch.zeros(self.texture_size + (channel,)).to(self.device)
-        cos_map = torch.zeros(self.texture_size + (1,)).to(self.device)
+        image = image.float().to(Silian_self.device)
+        Silian_resolution = image.shape[:2]
+        Silian_channel = image.shape[-1]
+        Silian_texture = torch.zeros(Silian_self.texture_size + (Silian_channel,)).to(Silian_self.device)
+        Silian_cos_map = torch.zeros(Silian_self.texture_size + (1,)).to(Silian_self.device)
 
-        proj = self.camera_proj_mat
-        r_mv = get_mv_matrix(
+        Silian_proj = Silian_self.camera_proj_mat
+        Silian_r_mv = get_mv_matrix(
             elev=elev,
             azim=azim,
-            camera_distance=self.camera_distance if camera_distance is None else camera_distance,
+            camera_distance=Silian_self.camera_distance if camera_distance is None else camera_distance,
             center=center)
-        pos_camera = transform_pos(r_mv, self.vtx_pos, keepdim=True)
-        pos_clip = transform_pos(proj, pos_camera)
-        pos_camera = pos_camera[:, :3] / pos_camera[:, 3:4]
-        v0 = pos_camera[self.pos_idx[:, 0], :]
-        v1 = pos_camera[self.pos_idx[:, 1], :]
-        v2 = pos_camera[self.pos_idx[:, 2], :]
-        face_normals = F.normalize(
+        Silian_pos_camera = transform_pos(Silian_r_mv, Silian_self.vtx_pos, keepdim=True)
+        Silian_pos_clip = transform_pos(Silian_proj, Silian_pos_camera)
+        Silian_pos_camera = Silian_pos_camera[:, :3] / Silian_pos_camera[:, 3:4]
+        Silian_v0 = Silian_pos_camera[Silian_self.pos_idx[:, 0], :]
+        Silian_v1 = Silian_pos_camera[Silian_self.pos_idx[:, 1], :]
+        Silian_v2 = Silian_pos_camera[Silian_self.pos_idx[:, 2], :]
+        Silian_face_normals = F.normalize(
             torch.cross(
-                v1 - v0,
-                v2 - v0,
+                Silian_v1 - Silian_v0,
+                Silian_v2 - Silian_v0,
                 dim=-1),
             dim=-1)
-        vertex_normals = trimesh.geometry.mean_vertex_normals(vertex_count=self.vtx_pos.shape[0],
-                                                              faces=self.pos_idx.cpu(),
-                                                              face_normals=face_normals.cpu(), )
-        vertex_normals = torch.from_numpy(
-            vertex_normals).float().to(self.device).contiguous()
-        tex_depth = pos_camera[:, 2].reshape(1, -1, 1).contiguous()
-        rast_out, rast_out_db = self.raster_rasterize(
-            pos_clip, self.pos_idx, resolution=resolution)
-        visible_mask = torch.clamp(rast_out[..., -1:], 0, 1)[0, ...]
+        Silian_vertex_normals = trimesh.geometry.mean_vertex_normals(vertex_count=Silian_self.vtx_pos.shape[0],
+                                                              faces=Silian_self.pos_idx.cpu(),
+                                                              face_normals=Silian_face_normals.cpu(), )
+        Silian_vertex_normals = torch.from_numpy(
+            Silian_vertex_normals).float().to(Silian_self.device).contiguous()
+        Silian_tex_depth = Silian_pos_camera[:, 2].reshape(1, -1, 1).contiguous()
+        Silian_rast_out, Silian_rast_out_db = Silian_self.raster_rasterize(
+            Silian_pos_clip, Silian_self.pos_idx, resolution=Silian_resolution)
+        Silian_visible_mask = torch.clamp(Silian_rast_out[..., -1:], 0, 1)[0, ...]
 
-        normal, _ = self.raster_interpolate(
-            vertex_normals[None, ...], rast_out, self.pos_idx)
-        normal = normal[0, ...]
-        uv, _ = self.raster_interpolate(self.vtx_uv[None, ...], rast_out, self.uv_idx)
-        depth, _ = self.raster_interpolate(tex_depth, rast_out, self.pos_idx)
-        depth = depth[0, ...]
+        Silian_normal, _ = Silian_self.raster_interpolate(
+            Silian_vertex_normals[None, ...], Silian_rast_out, Silian_self.pos_idx)
+        Silian_normal = Silian_normal[0, ...]
+        Silian_uv, _ = Silian_self.raster_interpolate(Silian_self.vtx_uv[None, ...], Silian_rast_out, Silian_self.uv_idx)
+        Silian_depth, _ = Silian_self.raster_interpolate(Silian_tex_depth, Silian_rast_out, Silian_self.pos_idx)
+        Silian_depth = Silian_depth[0, ...]
 
-        depth_max, depth_min = depth[visible_mask >
-                                     0].max(), depth[visible_mask > 0].min()
-        depth_normalized = (depth - depth_min) / (depth_max - depth_min)
-        depth_image = depth_normalized * visible_mask  # Mask out background.
+        Silian_depth_max, Silian_depth_min = Silian_depth[Silian_visible_mask >
+                                     0].max(), Silian_depth[Silian_visible_mask > 0].min()
+        Silian_depth_normalized = (Silian_depth - Silian_depth_min) / (Silian_depth_max - Silian_depth_min)
+        Silian_depth_image = Silian_depth_normalized * Silian_visible_mask  # Mask out background.
 
-        sketch_image = self.render_sketch_from_depth(depth_image)
+        Silian_sketch_image = Silian_self.render_sketch_from_depth(Silian_depth_image)
 
-        lookat = torch.tensor([[0, 0, -1]], device=self.device)
-        cos_image = torch.nn.functional.cosine_similarity(
-            lookat, normal.view(-1, 3))
-        cos_image = cos_image.view(normal.shape[0], normal.shape[1], 1)
+        Silian_lookat = torch.tensor([[0, 0, -1]], device=Silian_self.device)
+        Silian_cos_image = torch.nn.functional.cosine_similarity(
+            Silian_lookat, Silian_normal.view(-1, 3))
+        Silian_cos_image = Silian_cos_image.view(Silian_normal.shape[0], Silian_normal.shape[1], 1)
 
-        cos_thres = np.cos(self.bake_angle_thres / 180 * np.pi)
-        cos_image[cos_image < cos_thres] = 0
+        Silian_cos_thres = np.cos(Silian_self.bake_angle_thres / 180 * np.pi)
+        Silian_cos_image[Silian_cos_image < Silian_cos_thres] = 0
 
         # shrink
-        kernel_size = self.bake_unreliable_kernel_size * 2 + 1
-        kernel = torch.ones(
-            (1, 1, kernel_size, kernel_size), dtype=torch.float32).to(
-            sketch_image.device)
+        Silian_kernel_size = Silian_self.bake_unreliable_kernel_size * 2 + 1
+        Silian_kernel = torch.ones(
+            (1, 1, Silian_kernel_size, Silian_kernel_size), dtype=torch.float32).to(
+            Silian_sketch_image.device)
 
-        visible_mask = visible_mask.permute(2, 0, 1).unsqueeze(0).float()
-        visible_mask = F.conv2d(
-            1.0 - visible_mask,
-            kernel,
-            padding=kernel_size // 2)
-        visible_mask = 1.0 - (visible_mask > 0).float()  # 二值化
-        visible_mask = visible_mask.squeeze(0).permute(1, 2, 0)
+        Silian_visible_mask = Silian_visible_mask.permute(2, 0, 1).unsqueeze(0).float()
+        Silian_visible_mask = F.conv2d(
+            1.0 - Silian_visible_mask,
+            Silian_kernel,
+            padding=Silian_kernel_size // 2)
+        Silian_visible_mask = 1.0 - (Silian_visible_mask > 0).float()  # 二值化
+        Silian_visible_mask = Silian_visible_mask.squeeze(0).permute(1, 2, 0)
 
-        sketch_image = sketch_image.permute(2, 0, 1).unsqueeze(0)
-        sketch_image = F.conv2d(sketch_image, kernel, padding=kernel_size // 2)
-        sketch_image = (sketch_image > 0).float()  # 二值化
-        sketch_image = sketch_image.squeeze(0).permute(1, 2, 0)
-        visible_mask = visible_mask * (sketch_image < 0.5)
+        Silian_sketch_image = Silian_sketch_image.permute(2, 0, 1).unsqueeze(0)
+        Silian_sketch_image = F.conv2d(Silian_sketch_image, Silian_kernel, padding=Silian_kernel_size // 2)
+        Silian_sketch_image = (Silian_sketch_image > 0).float()  # 二值化
+        Silian_sketch_image = Silian_sketch_image.squeeze(0).permute(1, 2, 0)
+        Silian_visible_mask = Silian_visible_mask * (Silian_sketch_image < 0.5)
 
-        cos_image[visible_mask == 0] = 0
+        Silian_cos_image[Silian_visible_mask == 0] = 0
 
-        method = self.bake_mode if method is None else method
+        method = Silian_self.bake_mode if method is None else method
 
         if method == 'linear':
-            proj_mask = (visible_mask != 0).view(-1)
-            uv = uv.squeeze(0).contiguous().view(-1, 2)[proj_mask]
-            image = image.squeeze(0).contiguous().view(-1, channel)[proj_mask]
-            cos_image = cos_image.contiguous().view(-1, 1)[proj_mask]
-            sketch_image = sketch_image.contiguous().view(-1, 1)[proj_mask]
+            Silian_proj_mask = (Silian_visible_mask != 0).view(-1)
+            Silian_uv = Silian_uv.squeeze(0).contiguous().view(-1, 2)[Silian_proj_mask]
+            image = image.squeeze(0).contiguous().view(-1, Silian_channel)[Silian_proj_mask]
+            Silian_cos_image = Silian_cos_image.contiguous().view(-1, 1)[Silian_proj_mask]
+            Silian_sketch_image = Silian_sketch_image.contiguous().view(-1, 1)[Silian_proj_mask]
 
-            texture = linear_grid_put_2d(
-                self.texture_size[1], self.texture_size[0], uv[..., [1, 0]], image)
-            cos_map = linear_grid_put_2d(
-                self.texture_size[1], self.texture_size[0], uv[..., [1, 0]], cos_image)
-            boundary_map = linear_grid_put_2d(
-                self.texture_size[1], self.texture_size[0], uv[..., [1, 0]], sketch_image)
+            Silian_texture = linear_grid_put_2d(
+                Silian_self.texture_size[1], Silian_self.texture_size[0], Silian_uv[..., [1, 0]], image)
+            Silian_cos_map = linear_grid_put_2d(
+                Silian_self.texture_size[1], Silian_self.texture_size[0], Silian_uv[..., [1, 0]], Silian_cos_image)
+            Silian_boundary_map = linear_grid_put_2d(
+                Silian_self.texture_size[1], Silian_self.texture_size[0], Silian_uv[..., [1, 0]], Silian_sketch_image)
         else:
             raise f'No bake mode {method}'
 
-        return texture, cos_map, boundary_map
+        return Silian_texture, Silian_cos_map, Silian_boundary_map
 
-    def bake_texture(self, colors, elevs, azims,
+    def bake_texture(Silian_self, colors, elevs, azims,
                      camera_distance=None, center=None, exp=6, weights=None):
-        for i in range(len(colors)):
-            if isinstance(colors[i], Image.Image):
-                colors[i] = torch.tensor(
+        for Silian_i in range(len(colors)):
+            if isinstance(colors[Silian_i], Image.Image):
+                colors[Silian_i] = torch.tensor(
                     np.array(
-                        colors[i]) / 255.0,
-                    device=self.device).float()
+                        colors[Silian_i]) / 255.0,
+                    device=Silian_self.device).float()
         if weights is None:
             weights = [1.0 for _ in range(colors)]
-        textures = []
-        cos_maps = []
-        for color, elev, azim, weight in zip(colors, elevs, azims, weights):
-            texture, cos_map, _ = self.back_project(
-                color, elev, azim, camera_distance, center)
-            cos_map = weight * (cos_map ** exp)
-            textures.append(texture)
-            cos_maps.append(cos_map)
+        Silian_textures = []
+        Silian_cos_maps = []
+        for Silian_color, Silian_elev, Silian_azim, Silian_weight in zip(colors, elevs, azims, weights):
+            Silian_texture, Silian_cos_map, _ = Silian_self.back_project(
+                Silian_color, Silian_elev, Silian_azim, camera_distance, center)
+            Silian_cos_map = Silian_weight * (Silian_cos_map ** exp)
+            Silian_textures.append(Silian_texture)
+            Silian_cos_maps.append(Silian_cos_map)
 
-        texture_merge, trust_map_merge = self.fast_bake_texture(
-            textures, cos_maps)
-        return texture_merge, trust_map_merge
+        Silian_texture_merge, Silian_trust_map_merge = Silian_self.fast_bake_texture(
+            Silian_textures, Silian_cos_maps)
+        return Silian_texture_merge, Silian_trust_map_merge
 
     @torch.no_grad()
-    def fast_bake_texture(self, textures, cos_maps):
+    def fast_bake_texture(Silian_self, textures, cos_maps):
 
-        channel = textures[0].shape[-1]
-        texture_merge = torch.zeros(
-            self.texture_size + (channel,)).to(self.device)
-        trust_map_merge = torch.zeros(self.texture_size + (1,)).to(self.device)
-        for texture, cos_map in zip(textures, cos_maps):
-            view_sum = (cos_map > 0).sum()
-            painted_sum = ((cos_map > 0) * (trust_map_merge > 0)).sum()
-            if painted_sum / view_sum > 0.99:
+        Silian_channel = textures[0].shape[-1]
+        Silian_texture_merge = torch.zeros(
+            Silian_self.texture_size + (Silian_channel,)).to(Silian_self.device)
+        Silian_trust_map_merge = torch.zeros(Silian_self.texture_size + (1,)).to(Silian_self.device)
+        for Silian_texture, Silian_cos_map in zip(textures, cos_maps):
+            Silian_view_sum = (Silian_cos_map > 0).sum()
+            Silian_painted_sum = ((Silian_cos_map > 0) * (Silian_trust_map_merge > 0)).sum()
+            if Silian_painted_sum / Silian_view_sum > 0.99:
                 continue
-            texture_merge += texture * cos_map
-            trust_map_merge += cos_map
-        texture_merge = texture_merge / torch.clamp(trust_map_merge, min=1E-8)
+            Silian_texture_merge += Silian_texture * Silian_cos_map
+            Silian_trust_map_merge += Silian_cos_map
+        Silian_texture_merge = Silian_texture_merge / torch.clamp(Silian_trust_map_merge, min=1E-8)
 
-        return texture_merge, trust_map_merge > 1E-8
+        return Silian_texture_merge, Silian_trust_map_merge > 1E-8
 
-    def uv_inpaint(self, texture, mask):
+    def uv_inpaint(Silian_self, texture, mask):
 
         if isinstance(texture, torch.Tensor):
-            texture_np = texture.cpu().numpy()
+            Silian_texture_np = texture.cpu().numpy()
         elif isinstance(texture, np.ndarray):
-            texture_np = texture
+            Silian_texture_np = texture
         elif isinstance(texture, Image.Image):
-            texture_np = np.array(texture) / 255.0
+            Silian_texture_np = np.array(texture) / 255.0
 
-        vtx_pos, pos_idx, vtx_uv, uv_idx = self.get_mesh()
+        Silian_vtx_pos, Silian_pos_idx, Silian_vtx_uv, Silian_uv_idx = Silian_self.get_mesh()
 
-        texture_np, mask = meshVerticeInpaint(
-            texture_np, mask, vtx_pos, vtx_uv, pos_idx, uv_idx)
+        Silian_texture_np, mask = meshVerticeInpaint(
+            Silian_texture_np, mask, Silian_vtx_pos, Silian_vtx_uv, Silian_pos_idx, Silian_uv_idx)
 
-        texture_np = cv2.inpaint(
-            (texture_np *
+        Silian_texture_np = cv2.inpaint(
+            (Silian_texture_np *
              255).astype(
                 np.uint8),
             255 -
@@ -820,4 +820,4 @@ class MeshRender():
             3,
             cv2.INPAINT_NS)
 
-        return texture_np
+        return Silian_texture_np

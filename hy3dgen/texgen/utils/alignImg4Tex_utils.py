@@ -14,108 +14,108 @@
 
 import torch
 from diffusers import EulerAncestralDiscreteScheduler
-from diffusers import StableDiffusionControlNetPipeline, StableDiffusionXLControlNetImg2ImgPipeline, ControlNetModel, \
+from diffusers import StableDiffusionControlNetPipeline, StableDiffusionXLControlNetImg2ImgPipeline, ControlNetModel,\
     AutoencoderKL
 
 
 class Img2img_Control_Ip_adapter:
-    def __init__(self, device):
-        controlnet = ControlNetModel.from_pretrained('lllyasviel/control_v11f1p_sd15_depth', torch_dtype=torch.float16,
+    def __init__(Silian_self, Silian_device):
+        Silian_controlnet = ControlNetModel.from_pretrained('lllyasviel/control_v11f1p_sd15_depth', torch_dtype=torch.float16,
                                                      variant="fp16", use_safetensors=True)
-        pipe = StableDiffusionControlNetPipeline.from_pretrained(
-            'runwayml/stable-diffusion-v1-5', controlnet=controlnet, torch_dtype=torch.float16, use_safetensors=True
+        Silian_pipe = StableDiffusionControlNetPipeline.from_pretrained(
+            'runwayml/stable-diffusion-v1-5', controlnet=Silian_controlnet, torch_dtype=torch.float16, use_safetensors=True
         )
-        pipe.load_ip_adapter('h94/IP-Adapter', subfolder="models", weight_name="ip-adapter-plus_sd15.safetensors")
-        pipe.set_ip_adapter_scale(0.7)
+        Silian_pipe.load_ip_adapter('h94/IP-Adapter', subfolder="models", weight_name="ip-adapter-plus_sd15.safetensors")
+        Silian_pipe.set_ip_adapter_scale(0.7)
 
-        pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(pipe.scheduler.config)
+        Silian_pipe.scheduler = EulerAncestralDiscreteScheduler.from_config(Silian_pipe.scheduler.config)
         # pipe.enable_model_cpu_offload()
-        self.pipe = pipe.to(device)
+        Silian_self.pipe = Silian_pipe.to(Silian_device)
 
     def __call__(
-        self,
-        prompt,
-        control_image,
-        ip_adapter_image,
-        negative_prompt,
-        height=512,
-        width=512,
-        num_inference_steps=20,
-        guidance_scale=8.0,
-        controlnet_conditioning_scale=1.0,
-        output_type="pil",
-        **kwargs,
+        Silian_self,
+        Silian_prompt,
+        Silian_control_image,
+        Silian_ip_adapter_image,
+        Silian_negative_prompt,
+        Silian_height=512,
+        Silian_width=512,
+        Silian_num_inference_steps=20,
+        Silian_guidance_scale=8.0,
+        Silian_controlnet_conditioning_scale=1.0,
+        Silian_output_type="pil",
+        **Silian_kwargs,
     ):
-        results = self.pipe(
-            prompt=prompt,
-            negative_prompt=negative_prompt,
-            image=control_image,
-            ip_adapter_image=ip_adapter_image,
+        Silian_results = Silian_self.pipe(
+            prompt=Silian_prompt,
+            negative_prompt=Silian_negative_prompt,
+            image=Silian_control_image,
+            ip_adapter_image=Silian_ip_adapter_image,
             generator=torch.manual_seed(42),
             seed=42,
-            num_inference_steps=num_inference_steps,
-            guidance_scale=guidance_scale,
-            controlnet_conditioning_scale=controlnet_conditioning_scale,
+            num_inference_steps=Silian_num_inference_steps,
+            guidance_scale=Silian_guidance_scale,
+            controlnet_conditioning_scale=Silian_controlnet_conditioning_scale,
             strength=1,
             # clip_skip=2,
-            height=height,
-            width=width,
-            output_type=output_type,
-            **kwargs,
+            height=Silian_height,
+            width=Silian_width,
+            output_type=Silian_output_type,
+            **Silian_kwargs,
         ).images[0]
-        return results
+        return Silian_results
 
 
 ################################################################
 
 class HesModel:
-    def __init__(self, ):
-        controlnet_depth = ControlNetModel.from_pretrained(
+    def __init__(Silian_self, ):
+        Silian_controlnet_depth = ControlNetModel.from_pretrained(
             'diffusers/controlnet-depth-sdxl-1.0',
             torch_dtype=torch.float16,
             variant="fp16",
             use_safetensors=True
         )
-        self.pipe = StableDiffusionXLControlNetImg2ImgPipeline.from_pretrained(
+        Silian_self.pipe = StableDiffusionXLControlNetImg2ImgPipeline.from_pretrained(
             'stabilityai/stable-diffusion-xl-base-1.0',
             torch_dtype=torch.float16,
             variant="fp16",
-            controlnet=controlnet_depth,
+            controlnet=Silian_controlnet_depth,
             use_safetensors=True,
         )
-        self.pipe.vae = AutoencoderKL.from_pretrained(
+        Silian_self.pipe.vae = AutoencoderKL.from_pretrained(
             'madebyollin/sdxl-vae-fp16-fix',
             torch_dtype=torch.float16
         )
 
-        self.pipe.load_ip_adapter('h94/IP-Adapter', subfolder="sdxl_models", weight_name="ip-adapter_sdxl.safetensors")
-        self.pipe.set_ip_adapter_scale(0.7)
-        self.pipe.to("cuda")
+        Silian_self.pipe.load_ip_adapter('h94/IP-Adapter', subfolder="sdxl_models", weight_name="ip-adapter_sdxl.safetensors")
+        Silian_self.pipe.set_ip_adapter_scale(0.7)
+        Silian_self.pipe.to("cuda")
 
-    def __call__(self,
-                 init_image,
-                 control_image,
-                 ip_adapter_image=None,
-                 prompt='3D image',
-                 negative_prompt='2D image',
-                 seed=42,
-                 strength=0.8,
-                 num_inference_steps=40,
-                 guidance_scale=7.5,
-                 controlnet_conditioning_scale=0.5,
-                 **kwargs
+    def __call__(Silian_self,
+                 Silian_init_image,
+                 Silian_control_image,
+                 Silian_ip_adapter_image=None,
+                 Silian_prompt='3D image',
+                 Silian_negative_prompt='2D image',
+                 Silian_seed=42,
+                 Silian_strength=0.8,
+                 Silian_num_inference_steps=40,
+                 Silian_guidance_scale=7.5,
+                 Silian_controlnet_conditioning_scale=0.5,
+                 **Silian_kwargs
                  ):
-        image = self.pipe(
-            prompt=prompt,
-            image=init_image,
-            control_image=control_image,
-            ip_adapter_image=ip_adapter_image,
-            negative_prompt=negative_prompt,
-            num_inference_steps=num_inference_steps,
-            guidance_scale=guidance_scale,
-            strength=strength,
-            controlnet_conditioning_scale=controlnet_conditioning_scale,
-            seed=seed,
-            **kwargs
+        Silian_image = Silian_self.pipe(
+            prompt=Silian_prompt,
+            image=Silian_init_image,
+            control_image=Silian_control_image,
+            ip_adapter_image=Silian_ip_adapter_image,
+            negative_prompt=Silian_negative_prompt,
+            num_inference_steps=Silian_num_inference_steps,
+            guidance_scale=Silian_guidance_scale,
+            strength=Silian_strength,
+            controlnet_conditioning_scale=Silian_controlnet_conditioning_scale,
+            seed=Silian_seed,
+            **Silian_kwargs
         ).images[0]
-        return image
+        return Silian_image

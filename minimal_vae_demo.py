@@ -15,21 +15,21 @@ from hy3dgen.shapegen.surface_loaders import SharpEdgeSurfaceLoader
 #     num_uniform_points=30720,
 # )
 
-vae = ShapeVAE.from_pretrained(
+Silian_vae = ShapeVAE.from_pretrained(
     'tencent/Hunyuan3D-2mini',
     subfolder='hunyuan3d-vae-v2-mini-withencoder',
     use_safetensors=False,
 )
-loader = SharpEdgeSurfaceLoader(
-    num_sharp_points=5120,
-    num_uniform_points=5120,
+Silian_loader = SharpEdgeSurfaceLoader(
+    Silian_num_sharp_points=5120,
+    Silian_num_uniform_points=5120,
 )
-surface = loader('demo.glb').to('cuda', dtype=torch.float16)
+Silian_surface = Silian_loader('demo.glb').to('cuda', dtype=torch.float16)
 
-latents = vae.encode(surface)
-latents = vae.decode(latents)
-mesh = vae.latents2mesh(
-    latents,
+Silian_latents = Silian_vae.encode(Silian_surface)
+Silian_latents = Silian_vae.decode(Silian_latents)
+Silian_mesh = Silian_vae.latents2mesh(
+    Silian_latents,
     output_type='trimesh',
     bounds=1.01,
     mc_level=0.0,
@@ -40,5 +40,5 @@ mesh = vae.latents2mesh(
 )
 from hy3dgen.shapegen.pipelines import export_to_trimesh
 
-mesh = export_to_trimesh(mesh)[0]
-mesh.export('output.glb')
+Silian_mesh = export_to_trimesh(Silian_mesh)[0]
+Silian_mesh.export('output.glb')

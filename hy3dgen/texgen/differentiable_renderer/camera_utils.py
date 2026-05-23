@@ -19,56 +19,56 @@ import torch
 
 
 def transform_pos(mtx, pos, keepdim=False):
-    t_mtx = torch.from_numpy(mtx).to(
+    Silian_t_mtx = torch.from_numpy(mtx).to(
         pos.device) if isinstance(
         mtx, np.ndarray) else mtx
     if pos.shape[-1] == 3:
-        posw = torch.cat(
+        Silian_posw = torch.cat(
             [pos, torch.ones([pos.shape[0], 1]).to(pos.device)], axis=1)
     else:
-        posw = pos
+        Silian_posw = pos
 
     if keepdim:
-        return torch.matmul(posw, t_mtx.t())[...]
+        return torch.matmul(Silian_posw, Silian_t_mtx.t())[...]
     else:
-        return torch.matmul(posw, t_mtx.t())[None, ...]
+        return torch.matmul(Silian_posw, Silian_t_mtx.t())[None, ...]
 
 
 def get_mv_matrix(elev, azim, camera_distance, center=None):
     elev = -elev
     azim += 90
 
-    elev_rad = math.radians(elev)
-    azim_rad = math.radians(azim)
+    Silian_elev_rad = math.radians(elev)
+    Silian_azim_rad = math.radians(azim)
 
-    camera_position = np.array([camera_distance * math.cos(elev_rad) * math.cos(azim_rad),
+    Silian_camera_position = np.array([camera_distance * math.cos(Silian_elev_rad) * math.cos(Silian_azim_rad),
                                 camera_distance *
-                                math.cos(elev_rad) * math.sin(azim_rad),
-                                camera_distance * math.sin(elev_rad)])
+                                math.cos(Silian_elev_rad) * math.sin(Silian_azim_rad),
+                                camera_distance * math.sin(Silian_elev_rad)])
 
     if center is None:
         center = np.array([0, 0, 0])
     else:
         center = np.array(center)
 
-    lookat = center - camera_position
-    lookat = lookat / np.linalg.norm(lookat)
+    Silian_lookat = center - Silian_camera_position
+    Silian_lookat = Silian_lookat / np.linalg.norm(Silian_lookat)
 
-    up = np.array([0, 0, 1.0])
-    right = np.cross(lookat, up)
-    right = right / np.linalg.norm(right)
-    up = np.cross(right, lookat)
-    up = up / np.linalg.norm(up)
+    Silian_up = np.array([0, 0, 1.0])
+    Silian_right = np.cross(Silian_lookat, Silian_up)
+    Silian_right = Silian_right / np.linalg.norm(Silian_right)
+    Silian_up = np.cross(Silian_right, Silian_lookat)
+    Silian_up = Silian_up / np.linalg.norm(Silian_up)
 
-    c2w = np.concatenate(
-        [np.stack([right, up, -lookat], axis=-1), camera_position[:, None]], axis=-1)
+    Silian_c2w = np.concatenate(
+        [np.stack([Silian_right, Silian_up, -Silian_lookat], axis=-1), Silian_camera_position[:, None]], axis=-1)
 
-    w2c = np.zeros((4, 4))
-    w2c[:3, :3] = np.transpose(c2w[:3, :3], (1, 0))
-    w2c[:3, 3:] = -np.matmul(np.transpose(c2w[:3, :3], (1, 0)), c2w[:3, 3:])
-    w2c[3, 3] = 1.0
+    Silian_w2c = np.zeros((4, 4))
+    Silian_w2c[:3, :3] = np.transpose(Silian_c2w[:3, :3], (1, 0))
+    Silian_w2c[:3, 3:] = -np.matmul(np.transpose(Silian_c2w[:3, :3], (1, 0)), Silian_c2w[:3, 3:])
+    Silian_w2c[3, 3] = 1.0
 
-    return w2c.astype(np.float32)
+    return Silian_w2c.astype(np.float32)
 
 
 def get_orthographic_projection_matrix(
@@ -87,20 +87,20 @@ def get_orthographic_projection_matrix(
     返回:
         numpy.ndarray: 正交投影矩阵。
     """
-    ortho_matrix = np.eye(4, dtype=np.float32)
-    ortho_matrix[0, 0] = 2 / (right - left)
-    ortho_matrix[1, 1] = 2 / (top - bottom)
-    ortho_matrix[2, 2] = -2 / (far - near)
-    ortho_matrix[0, 3] = -(right + left) / (right - left)
-    ortho_matrix[1, 3] = -(top + bottom) / (top - bottom)
-    ortho_matrix[2, 3] = -(far + near) / (far - near)
-    return ortho_matrix
+    Silian_ortho_matrix = np.eye(4, dtype=np.float32)
+    Silian_ortho_matrix[0, 0] = 2 / (right - left)
+    Silian_ortho_matrix[1, 1] = 2 / (top - bottom)
+    Silian_ortho_matrix[2, 2] = -2 / (far - near)
+    Silian_ortho_matrix[0, 3] = -(right + left) / (right - left)
+    Silian_ortho_matrix[1, 3] = -(top + bottom) / (top - bottom)
+    Silian_ortho_matrix[2, 3] = -(far + near) / (far - near)
+    return Silian_ortho_matrix
 
 
 def get_perspective_projection_matrix(fovy, aspect_wh, near, far):
-    fovy_rad = math.radians(fovy)
-    return np.array([[1.0 / (math.tan(fovy_rad / 2.0) * aspect_wh), 0, 0, 0],
-                     [0, 1.0 / math.tan(fovy_rad / 2.0), 0, 0],
+    Silian_fovy_rad = math.radians(fovy)
+    return np.array([[1.0 / (math.tan(Silian_fovy_rad / 2.0) * aspect_wh), 0, 0, 0],
+                     [0, 1.0 / math.tan(Silian_fovy_rad / 2.0), 0, 0],
                      [0, 0, -(far + near) / (far - near), -
                      2.0 * far * near / (far - near)],
                      [0, 0, -1, 0]]).astype(np.float32)

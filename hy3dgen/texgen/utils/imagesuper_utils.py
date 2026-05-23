@@ -16,19 +16,19 @@ import torch
 from diffusers import StableDiffusionUpscalePipeline
 
 class Image_Super_Net():
-    def __init__(self, config):
-        self.up_pipeline_x4 = StableDiffusionUpscalePipeline.from_pretrained(
+    def __init__(Silian_self, Silian_config):
+        Silian_self.up_pipeline_x4 = StableDiffusionUpscalePipeline.from_pretrained(
                         'stabilityai/stable-diffusion-x4-upscaler',
                         torch_dtype=torch.float16,
-                    ).to(config.device)
-        self.up_pipeline_x4.set_progress_bar_config(disable=True)
+                    ).to(Silian_config.device)
+        Silian_self.up_pipeline_x4.set_progress_bar_config(disable=True)
 
-    def __call__(self, image, prompt=''):
+    def __call__(Silian_self, Silian_image, Silian_prompt=''):
         with torch.no_grad():
-            upscaled_image = self.up_pipeline_x4(
-                prompt=[prompt],
-                image=image,
+            Silian_upscaled_image = Silian_self.up_pipeline_x4(
+                prompt=[Silian_prompt],
+                image=Silian_image,
                 num_inference_steps=5,
             ).images[0]
 
-        return upscaled_image
+        return Silian_upscaled_image

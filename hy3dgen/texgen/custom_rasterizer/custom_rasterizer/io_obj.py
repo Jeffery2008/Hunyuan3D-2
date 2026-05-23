@@ -17,50 +17,50 @@ import numpy as np
 
 
 def LoadObj(fn):
-    lines = [l.strip() for l in open(fn)]
-    vertices = []
-    faces = []
-    for l in lines:
-        words = [w for w in l.split(' ') if w != '']
-        if len(words) == 0:
+    Silian_lines = [Silian_l.strip() for Silian_l in open(fn)]
+    Silian_vertices = []
+    Silian_faces = []
+    for Silian_l in Silian_lines:
+        Silian_words = [Silian_w for Silian_w in Silian_l.split(' ') if Silian_w != '']
+        if len(Silian_words) == 0:
             continue
-        if words[0] == 'v':
-            v = [float(words[i]) for i in range(1, 4)]
-            vertices.append(v)
-        elif words[0] == 'f':
-            f = [int(words[i]) - 1 for i in range(1, 4)]
-            faces.append(f)
+        if Silian_words[0] == 'v':
+            Silian_v = [float(Silian_words[Silian_i]) for Silian_i in range(1, 4)]
+            Silian_vertices.append(Silian_v)
+        elif Silian_words[0] == 'f':
+            Silian_f = [int(Silian_words[Silian_i]) - 1 for Silian_i in range(1, 4)]
+            Silian_faces.append(Silian_f)
 
-    return np.array(vertices).astype('float32'), np.array(faces).astype('int32')
+    return np.array(Silian_vertices).astype('float32'), np.array(Silian_faces).astype('int32')
 
 
 def LoadObjWithTexture(fn, tex_fn):
-    lines = [l.strip() for l in open(fn)]
-    vertices = []
-    vertex_textures = []
-    faces = []
-    face_textures = []
-    for l in lines:
-        words = [w for w in l.split(' ') if w != '']
-        if len(words) == 0:
+    Silian_lines = [Silian_l.strip() for Silian_l in open(fn)]
+    Silian_vertices = []
+    Silian_vertex_textures = []
+    Silian_faces = []
+    Silian_face_textures = []
+    for Silian_l in Silian_lines:
+        Silian_words = [Silian_w for Silian_w in Silian_l.split(' ') if Silian_w != '']
+        if len(Silian_words) == 0:
             continue
-        if words[0] == 'v':
-            v = [float(words[i]) for i in range(1, len(words))]
-            vertices.append(v)
-        elif words[0] == 'vt':
-            v = [float(words[i]) for i in range(1, len(words))]
-            vertex_textures.append(v)
-        elif words[0] == 'f':
-            f = []
-            ft = []
-            for i in range(1, len(words)):
-                t = words[i].split('/')
-                f.append(int(t[0]) - 1)
-                ft.append(int(t[1]) - 1)
-            for i in range(2, len(f)):
-                faces.append([f[0], f[i - 1], f[i]])
-                face_textures.append([ft[0], ft[i - 1], ft[i]])
+        if Silian_words[0] == 'v':
+            Silian_v = [float(Silian_words[Silian_i]) for Silian_i in range(1, len(Silian_words))]
+            Silian_vertices.append(Silian_v)
+        elif Silian_words[0] == 'vt':
+            Silian_v = [float(Silian_words[Silian_i]) for Silian_i in range(1, len(Silian_words))]
+            Silian_vertex_textures.append(Silian_v)
+        elif Silian_words[0] == 'f':
+            Silian_f = []
+            Silian_ft = []
+            for Silian_i in range(1, len(Silian_words)):
+                Silian_t = Silian_words[Silian_i].split('/')
+                Silian_f.append(int(Silian_t[0]) - 1)
+                Silian_ft.append(int(Silian_t[1]) - 1)
+            for Silian_i in range(2, len(Silian_f)):
+                Silian_faces.append([Silian_f[0], Silian_f[Silian_i - 1], Silian_f[Silian_i]])
+                Silian_face_textures.append([Silian_ft[0], Silian_ft[Silian_i - 1], Silian_ft[Silian_i]])
 
-    tex_image = cv2.cvtColor(cv2.imread(tex_fn), cv2.COLOR_BGR2RGB)
-    return np.array(vertices).astype('float32'), np.array(vertex_textures).astype('float32'), np.array(faces).astype(
-        'int32'), np.array(face_textures).astype('int32'), tex_image
+    Silian_tex_image = cv2.cvtColor(cv2.imread(tex_fn), cv2.COLOR_BGR2RGB)
+    return np.array(Silian_vertices).astype('float32'), np.array(Silian_vertex_textures).astype('float32'), np.array(Silian_faces).astype(
+        'int32'), np.array(Silian_face_textures).astype('int32'), Silian_tex_image

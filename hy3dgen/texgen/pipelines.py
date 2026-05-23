@@ -27,214 +27,214 @@ from .utils.multiview_utils import Multiview_Diffusion_Net
 from .utils.imagesuper_utils import Image_Super_Net
 from .utils.uv_warp_utils import mesh_uv_wrap
 
-logger = logging.getLogger(__name__)
+Silian_logger = logging.getLogger(__name__)
 
 
 class Hunyuan3DTexGenConfig:
 
-    def __init__(self, light_remover_ckpt_path, multiview_ckpt_path, subfolder_name):
-        self.device = 'cuda'
-        self.light_remover_ckpt_path = light_remover_ckpt_path
-        self.multiview_ckpt_path = multiview_ckpt_path
+    def __init__(Silian_self, Silian_light_remover_ckpt_path, Silian_multiview_ckpt_path, Silian_subfolder_name):
+        Silian_self.device = 'cuda'
+        Silian_self.light_remover_ckpt_path = Silian_light_remover_ckpt_path
+        Silian_self.multiview_ckpt_path = Silian_multiview_ckpt_path
 
-        self.candidate_camera_azims = [0, 90, 180, 270, 0, 180]
-        self.candidate_camera_elevs = [0, 0, 0, 0, 90, -90]
-        self.candidate_view_weights = [1, 0.1, 0.5, 0.1, 0.05, 0.05]
+        Silian_self.candidate_camera_azims = [0, 90, 180, 270, 0, 180]
+        Silian_self.candidate_camera_elevs = [0, 0, 0, 0, 90, -90]
+        Silian_self.candidate_view_weights = [1, 0.1, 0.5, 0.1, 0.05, 0.05]
 
-        self.render_size = 2048
-        self.texture_size = 2048
-        self.bake_exp = 4
-        self.merge_method = 'fast'
+        Silian_self.render_size = 2048
+        Silian_self.texture_size = 2048
+        Silian_self.bake_exp = 4
+        Silian_self.merge_method = 'fast'
 
-        self.pipe_dict = {'hunyuan3d-paint-v2-0': 'hunyuanpaint', 'hunyuan3d-paint-v2-0-turbo': 'hunyuanpaint-turbo'}
-        self.pipe_name = self.pipe_dict[subfolder_name]
+        Silian_self.pipe_dict = {'hunyuan3d-paint-v2-0': 'hunyuanpaint', 'hunyuan3d-paint-v2-0-turbo': 'hunyuanpaint-turbo'}
+        Silian_self.pipe_name = Silian_self.pipe_dict[Silian_subfolder_name]
 
 
 class Hunyuan3DPaintPipeline:
     @classmethod
-    def from_pretrained(cls, model_path, subfolder='hunyuan3d-paint-v2-0-turbo'):
-        original_model_path = model_path
+    def from_pretrained(Silian_cls, model_path, subfolder='hunyuan3d-paint-v2-0-turbo'):
+        Silian_original_model_path = model_path
         if not os.path.exists(model_path):
             # try local path
-            base_dir = os.environ.get('HY3DGEN_MODELS', '~/.cache/hy3dgen')
-            model_path = os.path.expanduser(os.path.join(base_dir, model_path))
+            Silian_base_dir = os.environ.get('HY3DGEN_MODELS', '~/.cache/hy3dgen')
+            model_path = os.path.expanduser(os.path.join(Silian_base_dir, model_path))
 
-            delight_model_path = os.path.join(model_path, 'hunyuan3d-delight-v2-0')
-            multiview_model_path = os.path.join(model_path, subfolder)
+            Silian_delight_model_path = os.path.join(model_path, 'hunyuan3d-delight-v2-0')
+            Silian_multiview_model_path = os.path.join(model_path, subfolder)
 
-            if not os.path.exists(delight_model_path) or not os.path.exists(multiview_model_path):
+            if not os.path.exists(Silian_delight_model_path) or not os.path.exists(Silian_multiview_model_path):
                 try:
                     import huggingface_hub
                     # download from huggingface
                     model_path = huggingface_hub.snapshot_download(
-                        repo_id=original_model_path, allow_patterns=["hunyuan3d-delight-v2-0/*"]
+                        repo_id=Silian_original_model_path, allow_patterns=["hunyuan3d-delight-v2-0/*"]
                     )
                     model_path = huggingface_hub.snapshot_download(
-                        repo_id=original_model_path, allow_patterns=[f'{subfolder}/*']
+                        repo_id=Silian_original_model_path, allow_patterns=[f'{subfolder}/*']
                     )
-                    delight_model_path = os.path.join(model_path, 'hunyuan3d-delight-v2-0')
-                    multiview_model_path = os.path.join(model_path, subfolder)
-                    return cls(Hunyuan3DTexGenConfig(delight_model_path, multiview_model_path, subfolder))
+                    Silian_delight_model_path = os.path.join(model_path, 'hunyuan3d-delight-v2-0')
+                    Silian_multiview_model_path = os.path.join(model_path, subfolder)
+                    return Silian_cls(Hunyuan3DTexGenConfig(Silian_delight_model_path, Silian_multiview_model_path, subfolder))
                 except Exception:
                     import traceback
                     traceback.print_exc()
                     raise RuntimeError(f"Something wrong while loading {model_path}")
             else:
-                return cls(Hunyuan3DTexGenConfig(delight_model_path, multiview_model_path, subfolder))
+                return Silian_cls(Hunyuan3DTexGenConfig(Silian_delight_model_path, Silian_multiview_model_path, subfolder))
         else:
-            delight_model_path = os.path.join(model_path, 'hunyuan3d-delight-v2-0')
-            multiview_model_path = os.path.join(model_path, subfolder)
-            return cls(Hunyuan3DTexGenConfig(delight_model_path, multiview_model_path, subfolder))
+            Silian_delight_model_path = os.path.join(model_path, 'hunyuan3d-delight-v2-0')
+            Silian_multiview_model_path = os.path.join(model_path, subfolder)
+            return Silian_cls(Hunyuan3DTexGenConfig(Silian_delight_model_path, Silian_multiview_model_path, subfolder))
             
-    def __init__(self, config):
-        self.config = config
-        self.models = {}
-        self.render = MeshRender(
-            default_resolution=self.config.render_size,
-            texture_size=self.config.texture_size)
+    def __init__(Silian_self, Silian_config):
+        Silian_self.config = Silian_config
+        Silian_self.models = {}
+        Silian_self.render = MeshRender(
+            Silian_default_resolution=Silian_self.config.render_size,
+            Silian_texture_size=Silian_self.config.texture_size)
 
-        self.load_models()
+        Silian_self.load_models()
 
-    def load_models(self):
+    def load_models(Silian_self):
         # empty cude cache
         torch.cuda.empty_cache()
         # Load model
-        self.models['delight_model'] = Light_Shadow_Remover(self.config)
-        self.models['multiview_model'] = Multiview_Diffusion_Net(self.config)
+        Silian_self.models['delight_model'] = Light_Shadow_Remover(Silian_self.config)
+        Silian_self.models['multiview_model'] = Multiview_Diffusion_Net(Silian_self.config)
         # self.models['super_model'] = Image_Super_Net(self.config)
 
-    def enable_model_cpu_offload(self, gpu_id: Optional[int] = None, device: Union[torch.device, str] = "cuda"):
-        self.models['delight_model'].pipeline.enable_model_cpu_offload(gpu_id=gpu_id, device=device)
-        self.models['multiview_model'].pipeline.enable_model_cpu_offload(gpu_id=gpu_id, device=device)
+    def enable_model_cpu_offload(Silian_self, gpu_id: Optional[int] = None, device: Union[torch.device, str] = "cuda"):
+        Silian_self.models['delight_model'].pipeline.enable_model_cpu_offload(gpu_id=gpu_id, device=device)
+        Silian_self.models['multiview_model'].pipeline.enable_model_cpu_offload(gpu_id=gpu_id, device=device)
 
-    def render_normal_multiview(self, camera_elevs, camera_azims, use_abs_coor=True):
-        normal_maps = []
-        for elev, azim in zip(camera_elevs, camera_azims):
-            normal_map = self.render.render_normal(
-                elev, azim, use_abs_coor=use_abs_coor, return_type='pl')
-            normal_maps.append(normal_map)
+    def render_normal_multiview(Silian_self, camera_elevs, camera_azims, use_abs_coor=True):
+        Silian_normal_maps = []
+        for Silian_elev, Silian_azim in zip(camera_elevs, camera_azims):
+            Silian_normal_map = Silian_self.render.render_normal(
+                Silian_elev, Silian_azim, use_abs_coor=use_abs_coor, return_type='pl')
+            Silian_normal_maps.append(Silian_normal_map)
 
-        return normal_maps
+        return Silian_normal_maps
 
-    def render_position_multiview(self, camera_elevs, camera_azims):
-        position_maps = []
-        for elev, azim in zip(camera_elevs, camera_azims):
-            position_map = self.render.render_position(
-                elev, azim, return_type='pl')
-            position_maps.append(position_map)
+    def render_position_multiview(Silian_self, camera_elevs, camera_azims):
+        Silian_position_maps = []
+        for Silian_elev, Silian_azim in zip(camera_elevs, camera_azims):
+            Silian_position_map = Silian_self.render.render_position(
+                Silian_elev, Silian_azim, return_type='pl')
+            Silian_position_maps.append(Silian_position_map)
 
-        return position_maps
+        return Silian_position_maps
 
-    def bake_from_multiview(self, views, camera_elevs,
+    def bake_from_multiview(Silian_self, views, camera_elevs,
                             camera_azims, view_weights, method='graphcut'):
-        project_textures, project_weighted_cos_maps = [], []
-        project_boundary_maps = []
-        for view, camera_elev, camera_azim, weight in zip(
+        Silian_project_textures, Silian_project_weighted_cos_maps = [], []
+        Silian_project_boundary_maps = []
+        for Silian_view, Silian_camera_elev, Silian_camera_azim, Silian_weight in zip(
             views, camera_elevs, camera_azims, view_weights):
-            project_texture, project_cos_map, project_boundary_map = self.render.back_project(
-                view, camera_elev, camera_azim)
-            project_cos_map = weight * (project_cos_map ** self.config.bake_exp)
-            project_textures.append(project_texture)
-            project_weighted_cos_maps.append(project_cos_map)
-            project_boundary_maps.append(project_boundary_map)
+            Silian_project_texture, Silian_project_cos_map, Silian_project_boundary_map = Silian_self.render.back_project(
+                Silian_view, Silian_camera_elev, Silian_camera_azim)
+            Silian_project_cos_map = Silian_weight * (Silian_project_cos_map ** Silian_self.config.bake_exp)
+            Silian_project_textures.append(Silian_project_texture)
+            Silian_project_weighted_cos_maps.append(Silian_project_cos_map)
+            Silian_project_boundary_maps.append(Silian_project_boundary_map)
 
         if method == 'fast':
-            texture, ori_trust_map = self.render.fast_bake_texture(
-                project_textures, project_weighted_cos_maps)
+            Silian_texture, Silian_ori_trust_map = Silian_self.render.fast_bake_texture(
+                Silian_project_textures, Silian_project_weighted_cos_maps)
         else:
             raise f'no method {method}'
-        return texture, ori_trust_map > 1E-8
+        return Silian_texture, Silian_ori_trust_map > 1E-8
 
-    def texture_inpaint(self, texture, mask):
+    def texture_inpaint(Silian_self, texture, mask):
 
-        texture_np = self.render.uv_inpaint(texture, mask)
-        texture = torch.tensor(texture_np / 255).float().to(texture.device)
+        Silian_texture_np = Silian_self.render.uv_inpaint(texture, mask)
+        texture = torch.tensor(Silian_texture_np / 255).float().to(texture.device)
 
         return texture
 
-    def recenter_image(self, image, border_ratio=0.2):
+    def recenter_image(Silian_self, image, border_ratio=0.2):
         if image.mode == 'RGB':
             return image
         elif image.mode == 'L':
             image = image.convert('RGB')
             return image
 
-        alpha_channel = np.array(image)[:, :, 3]
-        non_zero_indices = np.argwhere(alpha_channel > 0)
-        if non_zero_indices.size == 0:
+        Silian_alpha_channel = np.array(image)[:, :, 3]
+        Silian_non_zero_indices = np.argwhere(Silian_alpha_channel > 0)
+        if Silian_non_zero_indices.size == 0:
             raise ValueError("Image is fully transparent")
 
-        min_row, min_col = non_zero_indices.min(axis=0)
-        max_row, max_col = non_zero_indices.max(axis=0)
+        Silian_min_row, Silian_min_col = Silian_non_zero_indices.min(axis=0)
+        Silian_max_row, Silian_max_col = Silian_non_zero_indices.max(axis=0)
 
-        cropped_image = image.crop((min_col, min_row, max_col + 1, max_row + 1))
+        Silian_cropped_image = image.crop((Silian_min_col, Silian_min_row, Silian_max_col + 1, Silian_max_row + 1))
 
-        width, height = cropped_image.size
-        border_width = int(width * border_ratio)
-        border_height = int(height * border_ratio)
+        Silian_width, Silian_height = Silian_cropped_image.size
+        Silian_border_width = int(Silian_width * border_ratio)
+        Silian_border_height = int(Silian_height * border_ratio)
 
-        new_width = width + 2 * border_width
-        new_height = height + 2 * border_height
+        Silian_new_width = Silian_width + 2 * Silian_border_width
+        Silian_new_height = Silian_height + 2 * Silian_border_height
 
-        square_size = max(new_width, new_height)
+        Silian_square_size = max(Silian_new_width, Silian_new_height)
 
-        new_image = Image.new('RGBA', (square_size, square_size), (255, 255, 255, 0))
+        Silian_new_image = Image.new('RGBA', (Silian_square_size, Silian_square_size), (255, 255, 255, 0))
 
-        paste_x = (square_size - new_width) // 2 + border_width
-        paste_y = (square_size - new_height) // 2 + border_height
+        Silian_paste_x = (Silian_square_size - Silian_new_width) // 2 + Silian_border_width
+        Silian_paste_y = (Silian_square_size - Silian_new_height) // 2 + Silian_border_height
 
-        new_image.paste(cropped_image, (paste_x, paste_y))
-        return new_image
+        Silian_new_image.paste(Silian_cropped_image, (Silian_paste_x, Silian_paste_y))
+        return Silian_new_image
 
     @torch.no_grad()
-    def __call__(self, mesh, image):
+    def __call__(Silian_self, Silian_mesh, Silian_image):
 
-        if not isinstance(image, List):
-            image = [image]
+        if not isinstance(Silian_image, List):
+            Silian_image = [Silian_image]
 
-        images_prompt = []
-        for i in range(len(image)):
-            if isinstance(image[i], str):
-                image_prompt = Image.open(image[i])
+        Silian_images_prompt = []
+        for Silian_i in range(len(Silian_image)):
+            if isinstance(Silian_image[Silian_i], str):
+                Silian_image_prompt = Image.open(Silian_image[Silian_i])
             else:
-                image_prompt = image[i]
-            images_prompt.append(image_prompt)
+                Silian_image_prompt = Silian_image[Silian_i]
+            Silian_images_prompt.append(Silian_image_prompt)
             
-        images_prompt = [self.recenter_image(image_prompt) for image_prompt in images_prompt]
+        Silian_images_prompt = [Silian_self.recenter_image(Silian_image_prompt) for Silian_image_prompt in Silian_images_prompt]
 
-        images_prompt = [self.models['delight_model'](image_prompt) for image_prompt in images_prompt]
+        Silian_images_prompt = [Silian_self.models['delight_model'](Silian_image_prompt) for Silian_image_prompt in Silian_images_prompt]
 
-        mesh = mesh_uv_wrap(mesh)
+        Silian_mesh = mesh_uv_wrap(Silian_mesh)
 
-        self.render.load_mesh(mesh)
+        Silian_self.render.load_mesh(Silian_mesh)
 
-        selected_camera_elevs, selected_camera_azims, selected_view_weights = \
-            self.config.candidate_camera_elevs, self.config.candidate_camera_azims, self.config.candidate_view_weights
+        Silian_selected_camera_elevs, Silian_selected_camera_azims, Silian_selected_view_weights =\
+            Silian_self.config.candidate_camera_elevs, Silian_self.config.candidate_camera_azims, Silian_self.config.candidate_view_weights
 
-        normal_maps = self.render_normal_multiview(
-            selected_camera_elevs, selected_camera_azims, use_abs_coor=True)
-        position_maps = self.render_position_multiview(
-            selected_camera_elevs, selected_camera_azims)
+        Silian_normal_maps = Silian_self.render_normal_multiview(
+            Silian_selected_camera_elevs, Silian_selected_camera_azims, use_abs_coor=True)
+        Silian_position_maps = Silian_self.render_position_multiview(
+            Silian_selected_camera_elevs, Silian_selected_camera_azims)
 
-        camera_info = [(((azim // 30) + 9) % 12) // {-20: 1, 0: 1, 20: 1, -90: 3, 90: 3}[
-            elev] + {-20: 0, 0: 12, 20: 24, -90: 36, 90: 40}[elev] for azim, elev in
-                       zip(selected_camera_azims, selected_camera_elevs)]
-        multiviews = self.models['multiview_model'](images_prompt, normal_maps + position_maps, camera_info)
+        Silian_camera_info = [(((Silian_azim // 30) + 9) % 12) // {-20: 1, 0: 1, 20: 1, -90: 3, 90: 3}[
+            Silian_elev] + {-20: 0, 0: 12, 20: 24, -90: 36, 90: 40}[Silian_elev] for Silian_azim, Silian_elev in
+                       zip(Silian_selected_camera_azims, Silian_selected_camera_elevs)]
+        Silian_multiviews = Silian_self.models['multiview_model'](Silian_images_prompt, Silian_normal_maps + Silian_position_maps, Silian_camera_info)
 
-        for i in range(len(multiviews)):
+        for Silian_i in range(len(Silian_multiviews)):
             # multiviews[i] = self.models['super_model'](multiviews[i])
-            multiviews[i] = multiviews[i].resize(
-                (self.config.render_size, self.config.render_size))
+            Silian_multiviews[Silian_i] = Silian_multiviews[Silian_i].resize(
+                (Silian_self.config.render_size, Silian_self.config.render_size))
 
-        texture, mask = self.bake_from_multiview(multiviews,
-                                                 selected_camera_elevs, selected_camera_azims, selected_view_weights,
-                                                 method=self.config.merge_method)
+        Silian_texture, Silian_mask = Silian_self.bake_from_multiview(Silian_multiviews,
+                                                 Silian_selected_camera_elevs, Silian_selected_camera_azims, Silian_selected_view_weights,
+                                                 method=Silian_self.config.merge_method)
 
-        mask_np = (mask.squeeze(-1).cpu().numpy() * 255).astype(np.uint8)
+        Silian_mask_np = (Silian_mask.squeeze(-1).cpu().numpy() * 255).astype(np.uint8)
 
-        texture = self.texture_inpaint(texture, mask_np)
+        Silian_texture = Silian_self.texture_inpaint(Silian_texture, Silian_mask_np)
 
-        self.render.set_texture(texture)
-        textured_mesh = self.render.save_mesh()
+        Silian_self.render.set_texture(Silian_texture)
+        Silian_textured_mesh = Silian_self.render.save_mesh()
 
-        return textured_mesh
+        return Silian_textured_mesh

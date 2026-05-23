@@ -34,46 +34,46 @@ def get_1d_sincos_pos_embed_from_grid(embed_dim, pos):
     out: (M, D)
     """
     assert embed_dim % 2 == 0
-    omega = np.arange(embed_dim // 2, dtype=np.float64)
-    omega /= embed_dim / 2.
-    omega = 1. / 10000 ** omega  # (D/2,)
+    Silian_omega = np.arange(embed_dim // 2, dtype=np.float64)
+    Silian_omega /= embed_dim / 2.
+    Silian_omega = 1. / 10000 ** Silian_omega  # (D/2,)
 
     pos = pos.reshape(-1)  # (M,)
-    out = np.einsum('m,d->md', pos, omega)  # (M, D/2), outer product
+    Silian_out = np.einsum('m,d->md', pos, Silian_omega)  # (M, D/2), outer product
 
-    emb_sin = np.sin(out)  # (M, D/2)
-    emb_cos = np.cos(out)  # (M, D/2)
+    Silian_emb_sin = np.sin(Silian_out)  # (M, D/2)
+    Silian_emb_cos = np.cos(Silian_out)  # (M, D/2)
 
-    return np.concatenate([emb_sin, emb_cos], axis=1)
+    return np.concatenate([Silian_emb_sin, Silian_emb_cos], axis=1)
 
 
 class Timesteps(nn.Module):
-    def __init__(self,
-                 num_channels: int,
-                 downscale_freq_shift: float = 0.0,
-                 scale: int = 1,
-                 max_period: int = 10000
+    def __init__(Silian_self,
+                 Silian_num_channels: int,
+                 Silian_downscale_freq_shift: float = 0.0,
+                 Silian_scale: int = 1,
+                 Silian_max_period: int = 10000
                  ):
         super().__init__()
-        self.num_channels = num_channels
-        self.downscale_freq_shift = downscale_freq_shift
-        self.scale = scale
-        self.max_period = max_period
+        Silian_self.num_channels = Silian_num_channels
+        Silian_self.downscale_freq_shift = Silian_downscale_freq_shift
+        Silian_self.scale = Silian_scale
+        Silian_self.max_period = Silian_max_period
 
-    def forward(self, timesteps):
+    def forward(Silian_self, timesteps):
         assert len(timesteps.shape) == 1, "Timesteps should be a 1d-array"
-        embedding_dim = self.num_channels
-        half_dim = embedding_dim // 2
-        exponent = -math.log(self.max_period) * torch.arange(
-            start=0, end=half_dim, dtype=torch.float32, device=timesteps.device)
-        exponent = exponent / (half_dim - self.downscale_freq_shift)
-        emb = torch.exp(exponent)
-        emb = timesteps[:, None].float() * emb[None, :]
-        emb = self.scale * emb
-        emb = torch.cat([torch.sin(emb), torch.cos(emb)], dim=-1)
-        if embedding_dim % 2 == 1:
-            emb = torch.nn.functional.pad(emb, (0, 1, 0, 0))
-        return emb
+        Silian_embedding_dim = Silian_self.num_channels
+        Silian_half_dim = Silian_embedding_dim // 2
+        Silian_exponent = -math.log(Silian_self.max_period) * torch.arange(
+            start=0, end=Silian_half_dim, dtype=torch.float32, device=timesteps.device)
+        Silian_exponent = Silian_exponent / (Silian_half_dim - Silian_self.downscale_freq_shift)
+        Silian_emb = torch.exp(Silian_exponent)
+        Silian_emb = timesteps[:, None].float() * Silian_emb[None, :]
+        Silian_emb = Silian_self.scale * Silian_emb
+        Silian_emb = torch.cat([torch.sin(Silian_emb), torch.cos(Silian_emb)], dim=-1)
+        if Silian_embedding_dim % 2 == 1:
+            Silian_emb = torch.nn.functional.pad(Silian_emb, (0, 1, 0, 0))
+        return Silian_emb
 
 
 class TimestepEmbedder(nn.Module):
@@ -81,87 +81,87 @@ class TimestepEmbedder(nn.Module):
     Embeds scalar timesteps into vector representations.
     """
 
-    def __init__(self, hidden_size, frequency_embedding_size=256, cond_proj_dim=None, out_size=None):
+    def __init__(Silian_self, Silian_hidden_size, Silian_frequency_embedding_size=256, Silian_cond_proj_dim=None, Silian_out_size=None):
         super().__init__()
-        if out_size is None:
-            out_size = hidden_size
-        self.mlp = nn.Sequential(
-            nn.Linear(hidden_size, frequency_embedding_size, bias=True),
+        if Silian_out_size is None:
+            Silian_out_size = Silian_hidden_size
+        Silian_self.mlp = nn.Sequential(
+            nn.Linear(Silian_hidden_size, Silian_frequency_embedding_size, bias=True),
             nn.GELU(),
-            nn.Linear(frequency_embedding_size, out_size, bias=True),
+            nn.Linear(Silian_frequency_embedding_size, Silian_out_size, bias=True),
         )
-        self.frequency_embedding_size = frequency_embedding_size
+        Silian_self.frequency_embedding_size = Silian_frequency_embedding_size
 
-        if cond_proj_dim is not None:
-            self.cond_proj = nn.Linear(cond_proj_dim, frequency_embedding_size, bias=False)
+        if Silian_cond_proj_dim is not None:
+            Silian_self.cond_proj = nn.Linear(Silian_cond_proj_dim, Silian_frequency_embedding_size, bias=False)
 
-        self.time_embed = Timesteps(hidden_size)
+        Silian_self.time_embed = Timesteps(Silian_hidden_size)
 
-    def forward(self, t, condition):
+    def forward(Silian_self, t, condition):
 
-        t_freq = self.time_embed(t).type(self.mlp[0].weight.dtype)
+        Silian_t_freq = Silian_self.time_embed(t).type(Silian_self.mlp[0].weight.dtype)
 
         # t_freq = timestep_embedding(t, self.frequency_embedding_size).type(self.mlp[0].weight.dtype)
         if condition is not None:
-            t_freq = t_freq + self.cond_proj(condition)
+            Silian_t_freq = Silian_t_freq + Silian_self.cond_proj(condition)
 
-        t = self.mlp(t_freq)
+        t = Silian_self.mlp(Silian_t_freq)
         t = t.unsqueeze(dim=1)
         return t
 
 
 class MLP(nn.Module):
-    def __init__(self, *, width: int):
+    def __init__(Silian_self, *, Silian_width: int):
         super().__init__()
-        self.width = width
-        self.fc1 = nn.Linear(width, width * 4)
-        self.fc2 = nn.Linear(width * 4, width)
-        self.gelu = nn.GELU()
+        Silian_self.width = Silian_width
+        Silian_self.fc1 = nn.Linear(Silian_width, Silian_width * 4)
+        Silian_self.fc2 = nn.Linear(Silian_width * 4, Silian_width)
+        Silian_self.gelu = nn.GELU()
 
-    def forward(self, x):
-        return self.fc2(self.gelu(self.fc1(x)))
+    def forward(Silian_self, x):
+        return Silian_self.fc2(Silian_self.gelu(Silian_self.fc1(x)))
 
 
 class CrossAttention(nn.Module):
     def __init__(
-        self,
-        qdim,
-        kdim,
-        num_heads,
-        qkv_bias=True,
-        qk_norm=False,
-        norm_layer=nn.LayerNorm,
-        with_decoupled_ca=False,
-        decoupled_ca_dim=16,
-        decoupled_ca_weight=1.0,
-        **kwargs,
+        Silian_self,
+        Silian_qdim,
+        Silian_kdim,
+        Silian_num_heads,
+        Silian_qkv_bias=True,
+        Silian_qk_norm=False,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_with_decoupled_ca=False,
+        Silian_decoupled_ca_dim=16,
+        Silian_decoupled_ca_weight=1.0,
+        **Silian_kwargs,
     ):
         super().__init__()
-        self.qdim = qdim
-        self.kdim = kdim
-        self.num_heads = num_heads
-        assert self.qdim % num_heads == 0, "self.qdim must be divisible by num_heads"
-        self.head_dim = self.qdim // num_heads
-        assert self.head_dim % 8 == 0 and self.head_dim <= 128, "Only support head_dim <= 128 and divisible by 8"
-        self.scale = self.head_dim ** -0.5
+        Silian_self.qdim = Silian_qdim
+        Silian_self.kdim = Silian_kdim
+        Silian_self.num_heads = Silian_num_heads
+        assert Silian_self.qdim % Silian_num_heads == 0, "self.qdim must be divisible by num_heads"
+        Silian_self.head_dim = Silian_self.qdim // Silian_num_heads
+        assert Silian_self.head_dim % 8 == 0 and Silian_self.head_dim <= 128, "Only support head_dim <= 128 and divisible by 8"
+        Silian_self.scale = Silian_self.head_dim ** -0.5
 
-        self.to_q = nn.Linear(qdim, qdim, bias=qkv_bias)
-        self.to_k = nn.Linear(kdim, qdim, bias=qkv_bias)
-        self.to_v = nn.Linear(kdim, qdim, bias=qkv_bias)
+        Silian_self.to_q = nn.Linear(Silian_qdim, Silian_qdim, bias=Silian_qkv_bias)
+        Silian_self.to_k = nn.Linear(Silian_kdim, Silian_qdim, bias=Silian_qkv_bias)
+        Silian_self.to_v = nn.Linear(Silian_kdim, Silian_qdim, bias=Silian_qkv_bias)
 
         # TODO: eps should be 1 / 65530 if using fp16
-        self.q_norm = norm_layer(self.head_dim, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(self.head_dim, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-        self.out_proj = nn.Linear(qdim, qdim, bias=True)
+        Silian_self.q_norm = Silian_norm_layer(Silian_self.head_dim, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+        Silian_self.k_norm = Silian_norm_layer(Silian_self.head_dim, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+        Silian_self.out_proj = nn.Linear(Silian_qdim, Silian_qdim, bias=True)
 
-        self.with_dca = with_decoupled_ca
-        if self.with_dca:
-            self.kv_proj_dca = nn.Linear(kdim, 2 * qdim, bias=qkv_bias)
-            self.k_norm_dca = norm_layer(self.head_dim, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-            self.dca_dim = decoupled_ca_dim
-            self.dca_weight = decoupled_ca_weight
+        Silian_self.with_dca = Silian_with_decoupled_ca
+        if Silian_self.with_dca:
+            Silian_self.kv_proj_dca = nn.Linear(Silian_kdim, 2 * Silian_qdim, bias=Silian_qkv_bias)
+            Silian_self.k_norm_dca = Silian_norm_layer(Silian_self.head_dim, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+            Silian_self.dca_dim = Silian_decoupled_ca_dim
+            Silian_self.dca_weight = Silian_decoupled_ca_weight
 
-    def forward(self, x, y):
+    def forward(Silian_self, x, y):
         """
         Parameters
         ----------
@@ -172,59 +172,59 @@ class CrossAttention(nn.Module):
         freqs_cis_img: torch.Tensor
             (batch, hidden_dim // 2), RoPE for image
         """
-        b, s1, c = x.shape  # [b, s1, D]
+        Silian_b, Silian_s1, Silian_c = x.shape  # [b, s1, D]
 
-        if self.with_dca:
-            token_len = y.shape[1]
-            context_dca = y[:, -self.dca_dim:, :]
-            kv_dca = self.kv_proj_dca(context_dca).view(b, self.dca_dim, 2, self.num_heads, self.head_dim)
-            k_dca, v_dca = kv_dca.unbind(dim=2)  # [b, s, h, d]
-            k_dca = self.k_norm_dca(k_dca)
-            y = y[:, :(token_len - self.dca_dim), :]
+        if Silian_self.with_dca:
+            Silian_token_len = y.shape[1]
+            Silian_context_dca = y[:, -Silian_self.dca_dim:, :]
+            Silian_kv_dca = Silian_self.kv_proj_dca(Silian_context_dca).view(Silian_b, Silian_self.dca_dim, 2, Silian_self.num_heads, Silian_self.head_dim)
+            Silian_k_dca, Silian_v_dca = Silian_kv_dca.unbind(dim=2)  # [b, s, h, d]
+            Silian_k_dca = Silian_self.k_norm_dca(Silian_k_dca)
+            y = y[:, :(Silian_token_len - Silian_self.dca_dim), :]
 
-        _, s2, c = y.shape  # [b, s2, 1024]
-        q = self.to_q(x)
-        k = self.to_k(y)
-        v = self.to_v(y)
+        _, Silian_s2, Silian_c = y.shape  # [b, s2, 1024]
+        Silian_q = Silian_self.to_q(x)
+        Silian_k = Silian_self.to_k(y)
+        Silian_v = Silian_self.to_v(y)
 
-        kv = torch.cat((k, v), dim=-1)
-        split_size = kv.shape[-1] // self.num_heads // 2
-        kv = kv.view(1, -1, self.num_heads, split_size * 2)
-        k, v = torch.split(kv, split_size, dim=-1)
+        Silian_kv = torch.cat((Silian_k, Silian_v), dim=-1)
+        Silian_split_size = Silian_kv.shape[-1] // Silian_self.num_heads // 2
+        Silian_kv = Silian_kv.view(1, -1, Silian_self.num_heads, Silian_split_size * 2)
+        Silian_k, Silian_v = torch.split(Silian_kv, Silian_split_size, dim=-1)
 
-        q = q.view(b, s1, self.num_heads, self.head_dim)  # [b, s1, h, d]
-        k = k.view(b, s2, self.num_heads, self.head_dim)  # [b, s2, h, d]
-        v = v.view(b, s2, self.num_heads, self.head_dim)  # [b, s2, h, d]
+        Silian_q = Silian_q.view(Silian_b, Silian_s1, Silian_self.num_heads, Silian_self.head_dim)  # [b, s1, h, d]
+        Silian_k = Silian_k.view(Silian_b, Silian_s2, Silian_self.num_heads, Silian_self.head_dim)  # [b, s2, h, d]
+        Silian_v = Silian_v.view(Silian_b, Silian_s2, Silian_self.num_heads, Silian_self.head_dim)  # [b, s2, h, d]
 
-        q = self.q_norm(q)
-        k = self.k_norm(k)
+        Silian_q = Silian_self.q_norm(Silian_q)
+        Silian_k = Silian_self.k_norm(Silian_k)
 
         with torch.backends.cuda.sdp_kernel(
             enable_flash=True,
             enable_math=False,
             enable_mem_efficient=True
         ):
-            q, k, v = map(lambda t: rearrange(t, 'b n h d -> b h n d', h=self.num_heads), (q, k, v))
-            context = F.scaled_dot_product_attention(
-                q, k, v
-            ).transpose(1, 2).reshape(b, s1, -1)
+            Silian_q, Silian_k, Silian_v = map(lambda Silian_t: rearrange(Silian_t, 'b n h d -> b h n d', h=Silian_self.num_heads), (Silian_q, Silian_k, Silian_v))
+            Silian_context = F.scaled_dot_product_attention(
+                Silian_q, Silian_k, Silian_v
+            ).transpose(1, 2).reshape(Silian_b, Silian_s1, -1)
 
-        if self.with_dca:
+        if Silian_self.with_dca:
             with torch.backends.cuda.sdp_kernel(
                 enable_flash=True,
                 enable_math=False,
                 enable_mem_efficient=True
             ):
-                k_dca, v_dca = map(lambda t: rearrange(t, 'b n h d -> b h n d', h=self.num_heads),
-                                   (k_dca, v_dca))
-                context_dca = F.scaled_dot_product_attention(
-                    q, k_dca, v_dca).transpose(1, 2).reshape(b, s1, -1)
+                Silian_k_dca, Silian_v_dca = map(lambda Silian_t: rearrange(Silian_t, 'b n h d -> b h n d', h=Silian_self.num_heads),
+                                   (Silian_k_dca, Silian_v_dca))
+                Silian_context_dca = F.scaled_dot_product_attention(
+                    Silian_q, Silian_k_dca, Silian_v_dca).transpose(1, 2).reshape(Silian_b, Silian_s1, -1)
 
-            context = context + self.dca_weight * context_dca
+            Silian_context = Silian_context + Silian_self.dca_weight * Silian_context_dca
 
-        out = self.out_proj(context)  # context.reshape - B, L1, -1
+        Silian_out = Silian_self.out_proj(Silian_context)  # context.reshape - B, L1, -1
 
-        return out
+        return Silian_out
 
 
 class Attention(nn.Module):
@@ -233,202 +233,202 @@ class Attention(nn.Module):
     """
 
     def __init__(
-        self,
-        dim,
-        num_heads,
-        qkv_bias=True,
-        qk_norm=False,
-        norm_layer=nn.LayerNorm,
+        Silian_self,
+        Silian_dim,
+        Silian_num_heads,
+        Silian_qkv_bias=True,
+        Silian_qk_norm=False,
+        Silian_norm_layer=nn.LayerNorm,
     ):
         super().__init__()
-        self.dim = dim
-        self.num_heads = num_heads
-        assert self.dim % num_heads == 0, 'dim should be divisible by num_heads'
-        self.head_dim = self.dim // num_heads
+        Silian_self.dim = Silian_dim
+        Silian_self.num_heads = Silian_num_heads
+        assert Silian_self.dim % Silian_num_heads == 0, 'dim should be divisible by num_heads'
+        Silian_self.head_dim = Silian_self.dim // Silian_num_heads
         # This assertion is aligned with flash attention
-        assert self.head_dim % 8 == 0 and self.head_dim <= 128, "Only support head_dim <= 128 and divisible by 8"
-        self.scale = self.head_dim ** -0.5
+        assert Silian_self.head_dim % 8 == 0 and Silian_self.head_dim <= 128, "Only support head_dim <= 128 and divisible by 8"
+        Silian_self.scale = Silian_self.head_dim ** -0.5
 
-        self.to_q = nn.Linear(dim, dim, bias=qkv_bias)
-        self.to_k = nn.Linear(dim, dim, bias=qkv_bias)
-        self.to_v = nn.Linear(dim, dim, bias=qkv_bias)
+        Silian_self.to_q = nn.Linear(Silian_dim, Silian_dim, bias=Silian_qkv_bias)
+        Silian_self.to_k = nn.Linear(Silian_dim, Silian_dim, bias=Silian_qkv_bias)
+        Silian_self.to_v = nn.Linear(Silian_dim, Silian_dim, bias=Silian_qkv_bias)
         # TODO: eps should be 1 / 65530 if using fp16
-        self.q_norm = norm_layer(self.head_dim, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(self.head_dim, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-        self.out_proj = nn.Linear(dim, dim)
+        Silian_self.q_norm = Silian_norm_layer(Silian_self.head_dim, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+        Silian_self.k_norm = Silian_norm_layer(Silian_self.head_dim, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+        Silian_self.out_proj = nn.Linear(Silian_dim, Silian_dim)
 
-    def forward(self, x):
-        B, N, C = x.shape
+    def forward(Silian_self, x):
+        Silian_B, Silian_N, Silian_C = x.shape
 
-        q = self.to_q(x)
-        k = self.to_k(x)
-        v = self.to_v(x)
+        Silian_q = Silian_self.to_q(x)
+        Silian_k = Silian_self.to_k(x)
+        Silian_v = Silian_self.to_v(x)
 
-        qkv = torch.cat((q, k, v), dim=-1)
-        split_size = qkv.shape[-1] // self.num_heads // 3
-        qkv = qkv.view(1, -1, self.num_heads, split_size * 3)
-        q, k, v = torch.split(qkv, split_size, dim=-1)
+        Silian_qkv = torch.cat((Silian_q, Silian_k, Silian_v), dim=-1)
+        Silian_split_size = Silian_qkv.shape[-1] // Silian_self.num_heads // 3
+        Silian_qkv = Silian_qkv.view(1, -1, Silian_self.num_heads, Silian_split_size * 3)
+        Silian_q, Silian_k, Silian_v = torch.split(Silian_qkv, Silian_split_size, dim=-1)
 
-        q = q.reshape(B, N, self.num_heads, self.head_dim).transpose(1, 2)  # [b, h, s, d]
-        k = k.reshape(B, N, self.num_heads, self.head_dim).transpose(1, 2)  # [b, h, s, d]
-        v = v.reshape(B, N, self.num_heads, self.head_dim).transpose(1, 2)
+        Silian_q = Silian_q.reshape(Silian_B, Silian_N, Silian_self.num_heads, Silian_self.head_dim).transpose(1, 2)  # [b, h, s, d]
+        Silian_k = Silian_k.reshape(Silian_B, Silian_N, Silian_self.num_heads, Silian_self.head_dim).transpose(1, 2)  # [b, h, s, d]
+        Silian_v = Silian_v.reshape(Silian_B, Silian_N, Silian_self.num_heads, Silian_self.head_dim).transpose(1, 2)
 
-        q = self.q_norm(q)  # [b, h, s, d]
-        k = self.k_norm(k)  # [b, h, s, d]
+        Silian_q = Silian_self.q_norm(Silian_q)  # [b, h, s, d]
+        Silian_k = Silian_self.k_norm(Silian_k)  # [b, h, s, d]
 
         with torch.backends.cuda.sdp_kernel(
             enable_flash=True,
             enable_math=False,
             enable_mem_efficient=True
         ):
-            x = F.scaled_dot_product_attention(q, k, v)
-            x = x.transpose(1, 2).reshape(B, N, -1)
+            x = F.scaled_dot_product_attention(Silian_q, Silian_k, Silian_v)
+            x = x.transpose(1, 2).reshape(Silian_B, Silian_N, -1)
 
-        x = self.out_proj(x)
+        x = Silian_self.out_proj(x)
         return x
 
 
 class HunYuanDiTBlock(nn.Module):
     def __init__(
-        self,
-        hidden_size,
-        c_emb_size,
-        num_heads,
-        text_states_dim=1024,
-        use_flash_attn=False,
-        qk_norm=False,
-        norm_layer=nn.LayerNorm,
-        qk_norm_layer=nn.RMSNorm,
-        with_decoupled_ca=False,
-        decoupled_ca_dim=16,
-        decoupled_ca_weight=1.0,
-        init_scale=1.0,
-        qkv_bias=True,
-        skip_connection=True,
-        timested_modulate=False,
-        use_moe: bool = False,
-        num_experts: int = 8,
-        moe_top_k: int = 2,
-        **kwargs,
+        Silian_self,
+        Silian_hidden_size,
+        Silian_c_emb_size,
+        Silian_num_heads,
+        Silian_text_states_dim=1024,
+        Silian_use_flash_attn=False,
+        Silian_qk_norm=False,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_qk_norm_layer=nn.RMSNorm,
+        Silian_with_decoupled_ca=False,
+        Silian_decoupled_ca_dim=16,
+        Silian_decoupled_ca_weight=1.0,
+        Silian_init_scale=1.0,
+        Silian_qkv_bias=True,
+        Silian_skip_connection=True,
+        Silian_timested_modulate=False,
+        Silian_use_moe: bool = False,
+        Silian_num_experts: int = 8,
+        Silian_moe_top_k: int = 2,
+        **Silian_kwargs,
     ):
         super().__init__()
-        self.use_flash_attn = use_flash_attn
-        use_ele_affine = True
+        Silian_self.use_flash_attn = Silian_use_flash_attn
+        Silian_use_ele_affine = True
 
         # ========================= Self-Attention =========================
-        self.norm1 = norm_layer(hidden_size, elementwise_affine=use_ele_affine, eps=1e-6)
-        self.attn1 = Attention(hidden_size, num_heads=num_heads, qkv_bias=qkv_bias, qk_norm=qk_norm,
-                               norm_layer=qk_norm_layer)
+        Silian_self.norm1 = Silian_norm_layer(Silian_hidden_size, elementwise_affine=Silian_use_ele_affine, eps=1e-6)
+        Silian_self.attn1 = Attention(Silian_hidden_size, Silian_num_heads=Silian_num_heads, Silian_qkv_bias=Silian_qkv_bias, Silian_qk_norm=Silian_qk_norm,
+                               Silian_norm_layer=Silian_qk_norm_layer)
 
         # ========================= FFN =========================
-        self.norm2 = norm_layer(hidden_size, elementwise_affine=use_ele_affine, eps=1e-6)
+        Silian_self.norm2 = Silian_norm_layer(Silian_hidden_size, elementwise_affine=Silian_use_ele_affine, eps=1e-6)
 
         # ========================= Add =========================
         # Simply use add like SDXL.
-        self.timested_modulate = timested_modulate
-        if self.timested_modulate:
-            self.default_modulation = nn.Sequential(
+        Silian_self.timested_modulate = Silian_timested_modulate
+        if Silian_self.timested_modulate:
+            Silian_self.default_modulation = nn.Sequential(
                 nn.SiLU(),
-                nn.Linear(c_emb_size, hidden_size, bias=True)
+                nn.Linear(Silian_c_emb_size, Silian_hidden_size, bias=True)
             )
 
         # ========================= Cross-Attention =========================
-        self.attn2 = CrossAttention(hidden_size, text_states_dim, num_heads=num_heads, qkv_bias=qkv_bias,
-                                    qk_norm=qk_norm, norm_layer=qk_norm_layer,
-                                    with_decoupled_ca=with_decoupled_ca, decoupled_ca_dim=decoupled_ca_dim,
-                                    decoupled_ca_weight=decoupled_ca_weight, init_scale=init_scale,
+        Silian_self.attn2 = CrossAttention(Silian_hidden_size, Silian_text_states_dim, Silian_num_heads=Silian_num_heads, Silian_qkv_bias=Silian_qkv_bias,
+                                    Silian_qk_norm=Silian_qk_norm, Silian_norm_layer=Silian_qk_norm_layer,
+                                    Silian_with_decoupled_ca=Silian_with_decoupled_ca, Silian_decoupled_ca_dim=Silian_decoupled_ca_dim,
+                                    Silian_decoupled_ca_weight=Silian_decoupled_ca_weight, init_scale=Silian_init_scale,
                                     )
-        self.norm3 = norm_layer(hidden_size, elementwise_affine=True, eps=1e-6)
+        Silian_self.norm3 = Silian_norm_layer(Silian_hidden_size, elementwise_affine=True, eps=1e-6)
 
-        if skip_connection:
-            self.skip_norm = norm_layer(hidden_size, elementwise_affine=True, eps=1e-6)
-            self.skip_linear = nn.Linear(2 * hidden_size, hidden_size)
+        if Silian_skip_connection:
+            Silian_self.skip_norm = Silian_norm_layer(Silian_hidden_size, elementwise_affine=True, eps=1e-6)
+            Silian_self.skip_linear = nn.Linear(2 * Silian_hidden_size, Silian_hidden_size)
         else:
-            self.skip_linear = None
+            Silian_self.skip_linear = None
 
-        self.use_moe = use_moe
-        if self.use_moe:
+        Silian_self.use_moe = Silian_use_moe
+        if Silian_self.use_moe:
             print("using moe")
-            self.moe = MoEBlock(
-                hidden_size,
-                num_experts=num_experts,
-                moe_top_k=moe_top_k,
-                dropout=0.0,
-                activation_fn="gelu",
-                final_dropout=False,
-                ff_inner_dim=int(hidden_size * 4.0),
-                ff_bias=True,
+            Silian_self.moe = MoEBlock(
+                Silian_hidden_size,
+                Silian_num_experts=Silian_num_experts,
+                Silian_moe_top_k=Silian_moe_top_k,
+                Silian_dropout=0.0,
+                Silian_activation_fn="gelu",
+                Silian_final_dropout=False,
+                Silian_ff_inner_dim=int(Silian_hidden_size * 4.0),
+                Silian_ff_bias=True,
             )
         else:
-            self.mlp = MLP(width=hidden_size)
+            Silian_self.mlp = MLP(Silian_width=Silian_hidden_size)
 
-    def forward(self, x, c=None, text_states=None, skip_value=None):
+    def forward(Silian_self, x, c=None, text_states=None, skip_value=None):
 
-        if self.skip_linear is not None:
-            cat = torch.cat([skip_value, x], dim=-1)
-            x = self.skip_linear(cat)
-            x = self.skip_norm(x)
+        if Silian_self.skip_linear is not None:
+            Silian_cat = torch.cat([skip_value, x], dim=-1)
+            x = Silian_self.skip_linear(Silian_cat)
+            x = Silian_self.skip_norm(x)
 
         # Self-Attention
-        if self.timested_modulate:
-            shift_msa = self.default_modulation(c).unsqueeze(dim=1)
-            x = x + shift_msa
+        if Silian_self.timested_modulate:
+            Silian_shift_msa = Silian_self.default_modulation(c).unsqueeze(dim=1)
+            x = x + Silian_shift_msa
 
-        attn_out = self.attn1(self.norm1(x))
+        Silian_attn_out = Silian_self.attn1(Silian_self.norm1(x))
 
-        x = x + attn_out
+        x = x + Silian_attn_out
 
         # Cross-Attention
-        x = x + self.attn2(self.norm2(x), text_states)
+        x = x + Silian_self.attn2(Silian_self.norm2(x), text_states)
 
         # FFN Layer
-        mlp_inputs = self.norm3(x)
+        Silian_mlp_inputs = Silian_self.norm3(x)
 
-        if self.use_moe:
-            x = x + self.moe(mlp_inputs)
+        if Silian_self.use_moe:
+            x = x + Silian_self.moe(Silian_mlp_inputs)
         else:
-            x = x + self.mlp(mlp_inputs)
+            x = x + Silian_self.mlp(Silian_mlp_inputs)
 
         return x
 
 
 class AttentionPool(nn.Module):
-    def __init__(self, spacial_dim: int, embed_dim: int, num_heads: int, output_dim: int = None):
+    def __init__(Silian_self, Silian_spacial_dim: int, Silian_embed_dim: int, Silian_num_heads: int, Silian_output_dim: int = None):
         super().__init__()
-        self.positional_embedding = nn.Parameter(torch.randn(spacial_dim + 1, embed_dim) / embed_dim ** 0.5)
-        self.k_proj = nn.Linear(embed_dim, embed_dim)
-        self.q_proj = nn.Linear(embed_dim, embed_dim)
-        self.v_proj = nn.Linear(embed_dim, embed_dim)
-        self.c_proj = nn.Linear(embed_dim, output_dim or embed_dim)
-        self.num_heads = num_heads
+        Silian_self.positional_embedding = nn.Parameter(torch.randn(Silian_spacial_dim + 1, Silian_embed_dim) / Silian_embed_dim ** 0.5)
+        Silian_self.k_proj = nn.Linear(Silian_embed_dim, Silian_embed_dim)
+        Silian_self.q_proj = nn.Linear(Silian_embed_dim, Silian_embed_dim)
+        Silian_self.v_proj = nn.Linear(Silian_embed_dim, Silian_embed_dim)
+        Silian_self.c_proj = nn.Linear(Silian_embed_dim, Silian_output_dim or Silian_embed_dim)
+        Silian_self.num_heads = Silian_num_heads
 
-    def forward(self, x, attention_mask=None):
+    def forward(Silian_self, x, attention_mask=None):
         x = x.permute(1, 0, 2)  # NLC -> LNC
         if attention_mask is not None:
             attention_mask = attention_mask.unsqueeze(-1).permute(1, 0, 2)
-            global_emb = (x * attention_mask).sum(dim=0) / attention_mask.sum(dim=0)
-            x = torch.cat([global_emb[None,], x], dim=0)
+            Silian_global_emb = (x * attention_mask).sum(dim=0) / attention_mask.sum(dim=0)
+            x = torch.cat([Silian_global_emb[None,], x], dim=0)
 
         else:
             x = torch.cat([x.mean(dim=0, keepdim=True), x], dim=0)  # (L+1)NC
-        x = x + self.positional_embedding[:, None, :].to(x.dtype)  # (L+1)NC
+        x = x + Silian_self.positional_embedding[:, None, :].to(x.dtype)  # (L+1)NC
         x, _ = F.multi_head_attention_forward(
             query=x[:1], key=x, value=x,
             embed_dim_to_check=x.shape[-1],
-            num_heads=self.num_heads,
-            q_proj_weight=self.q_proj.weight,
-            k_proj_weight=self.k_proj.weight,
-            v_proj_weight=self.v_proj.weight,
+            num_heads=Silian_self.num_heads,
+            q_proj_weight=Silian_self.q_proj.weight,
+            k_proj_weight=Silian_self.k_proj.weight,
+            v_proj_weight=Silian_self.v_proj.weight,
             in_proj_weight=None,
-            in_proj_bias=torch.cat([self.q_proj.bias, self.k_proj.bias, self.v_proj.bias]),
+            in_proj_bias=torch.cat([Silian_self.q_proj.bias, Silian_self.k_proj.bias, Silian_self.v_proj.bias]),
             bias_k=None,
             bias_v=None,
             add_zero_attn=False,
             dropout_p=0,
-            out_proj_weight=self.c_proj.weight,
-            out_proj_bias=self.c_proj.bias,
+            out_proj_weight=Silian_self.c_proj.weight,
+            out_proj_bias=Silian_self.c_proj.bias,
             use_separate_proj_weight=True,
-            training=self.training,
+            training=Silian_self.training,
             need_weights=False
         )
         return x.squeeze(0)
@@ -439,147 +439,147 @@ class FinalLayer(nn.Module):
     The final layer of HunYuanDiT.
     """
 
-    def __init__(self, final_hidden_size, out_channels):
+    def __init__(Silian_self, Silian_final_hidden_size, Silian_out_channels):
         super().__init__()
-        self.final_hidden_size = final_hidden_size
-        self.norm_final = nn.LayerNorm(final_hidden_size, elementwise_affine=True, eps=1e-6)
-        self.linear = nn.Linear(final_hidden_size, out_channels, bias=True)
+        Silian_self.final_hidden_size = Silian_final_hidden_size
+        Silian_self.norm_final = nn.LayerNorm(Silian_final_hidden_size, elementwise_affine=True, eps=1e-6)
+        Silian_self.linear = nn.Linear(Silian_final_hidden_size, Silian_out_channels, bias=True)
 
-    def forward(self, x):
-        x = self.norm_final(x)
+    def forward(Silian_self, x):
+        x = Silian_self.norm_final(x)
         x = x[:, 1:]
-        x = self.linear(x)
+        x = Silian_self.linear(x)
         return x
 
 
 class HunYuanDiTPlain(nn.Module):
 
     def __init__(
-        self,
-        input_size=1024,
-        in_channels=4,
-        hidden_size=1024,
-        context_dim=1024,
-        depth=24,
-        num_heads=16,
-        mlp_ratio=4.0,
-        norm_type='layer',
-        qk_norm_type='rms',
-        qk_norm=False,
-        text_len=257,
-        with_decoupled_ca=False,
-        additional_cond_hidden_state=768,
-        decoupled_ca_dim=16,
-        decoupled_ca_weight=1.0,
-        use_pos_emb=False,
-        use_attention_pooling=True,
-        guidance_cond_proj_dim=None,
-        qkv_bias=True,
-        num_moe_layers: int = 6,
-        num_experts: int = 8,
-        moe_top_k: int = 2,
+        Silian_self,
+        Silian_input_size=1024,
+        Silian_in_channels=4,
+        Silian_hidden_size=1024,
+        Silian_context_dim=1024,
+        Silian_depth=24,
+        Silian_num_heads=16,
+        Silian_mlp_ratio=4.0,
+        Silian_norm_type='layer',
+        Silian_qk_norm_type='rms',
+        Silian_qk_norm=False,
+        Silian_text_len=257,
+        Silian_with_decoupled_ca=False,
+        Silian_additional_cond_hidden_state=768,
+        Silian_decoupled_ca_dim=16,
+        Silian_decoupled_ca_weight=1.0,
+        Silian_use_pos_emb=False,
+        Silian_use_attention_pooling=True,
+        Silian_guidance_cond_proj_dim=None,
+        Silian_qkv_bias=True,
+        Silian_num_moe_layers: int = 6,
+        Silian_num_experts: int = 8,
+        Silian_moe_top_k: int = 2,
     ):
         super().__init__()
-        self.input_size = input_size
-        self.depth = depth
-        self.in_channels = in_channels
-        self.out_channels = in_channels
-        self.num_heads = num_heads
+        Silian_self.input_size = Silian_input_size
+        Silian_self.depth = Silian_depth
+        Silian_self.in_channels = Silian_in_channels
+        Silian_self.out_channels = Silian_in_channels
+        Silian_self.num_heads = Silian_num_heads
 
-        self.hidden_size = hidden_size
-        self.norm = nn.LayerNorm if norm_type == 'layer' else nn.RMSNorm
-        self.qk_norm = nn.RMSNorm if qk_norm_type == 'rms' else nn.LayerNorm
-        self.context_dim = context_dim
+        Silian_self.hidden_size = Silian_hidden_size
+        Silian_self.norm = nn.LayerNorm if Silian_norm_type == 'layer' else nn.RMSNorm
+        Silian_self.qk_norm = nn.RMSNorm if Silian_qk_norm_type == 'rms' else nn.LayerNorm
+        Silian_self.context_dim = Silian_context_dim
 
-        self.with_decoupled_ca = with_decoupled_ca
-        self.decoupled_ca_dim = decoupled_ca_dim
-        self.decoupled_ca_weight = decoupled_ca_weight
-        self.use_pos_emb = use_pos_emb
-        self.use_attention_pooling = use_attention_pooling
-        self.guidance_cond_proj_dim = guidance_cond_proj_dim
+        Silian_self.with_decoupled_ca = Silian_with_decoupled_ca
+        Silian_self.decoupled_ca_dim = Silian_decoupled_ca_dim
+        Silian_self.decoupled_ca_weight = Silian_decoupled_ca_weight
+        Silian_self.use_pos_emb = Silian_use_pos_emb
+        Silian_self.use_attention_pooling = Silian_use_attention_pooling
+        Silian_self.guidance_cond_proj_dim = Silian_guidance_cond_proj_dim
 
-        self.text_len = text_len
+        Silian_self.text_len = Silian_text_len
 
-        self.x_embedder = nn.Linear(in_channels, hidden_size, bias=True)
-        self.t_embedder = TimestepEmbedder(hidden_size, hidden_size * 4, cond_proj_dim=guidance_cond_proj_dim)
+        Silian_self.x_embedder = nn.Linear(Silian_in_channels, Silian_hidden_size, bias=True)
+        Silian_self.t_embedder = TimestepEmbedder(Silian_hidden_size, Silian_hidden_size * 4, Silian_cond_proj_dim=Silian_guidance_cond_proj_dim)
 
         # Will use fixed sin-cos embedding:
-        if self.use_pos_emb:
-            self.register_buffer("pos_embed", torch.zeros(1, input_size, hidden_size))
-            pos = np.arange(self.input_size, dtype=np.float32)
-            pos_embed = get_1d_sincos_pos_embed_from_grid(self.pos_embed.shape[-1], pos)
-            self.pos_embed.data.copy_(torch.from_numpy(pos_embed).float().unsqueeze(0))
+        if Silian_self.use_pos_emb:
+            Silian_self.register_buffer("pos_embed", torch.zeros(1, Silian_input_size, Silian_hidden_size))
+            Silian_pos = np.arange(Silian_self.input_size, dtype=np.float32)
+            Silian_pos_embed = get_1d_sincos_pos_embed_from_grid(Silian_self.pos_embed.shape[-1], Silian_pos)
+            Silian_self.pos_embed.data.copy_(torch.from_numpy(Silian_pos_embed).float().unsqueeze(0))
 
-        self.use_attention_pooling = use_attention_pooling
-        if use_attention_pooling:
-            self.pooler = AttentionPool(self.text_len, context_dim, num_heads=8, output_dim=1024)
-            self.extra_embedder = nn.Sequential(
-                nn.Linear(1024, hidden_size * 4),
+        Silian_self.use_attention_pooling = Silian_use_attention_pooling
+        if Silian_use_attention_pooling:
+            Silian_self.pooler = AttentionPool(Silian_self.text_len, Silian_context_dim, Silian_num_heads=8, Silian_output_dim=1024)
+            Silian_self.extra_embedder = nn.Sequential(
+                nn.Linear(1024, Silian_hidden_size * 4),
                 nn.SiLU(),
-                nn.Linear(hidden_size * 4, hidden_size, bias=True),
+                nn.Linear(Silian_hidden_size * 4, Silian_hidden_size, bias=True),
             )
 
-        if with_decoupled_ca:
-            self.additional_cond_hidden_state = additional_cond_hidden_state
-            self.additional_cond_proj = nn.Sequential(
-                nn.Linear(additional_cond_hidden_state, hidden_size * 4),
+        if Silian_with_decoupled_ca:
+            Silian_self.additional_cond_hidden_state = Silian_additional_cond_hidden_state
+            Silian_self.additional_cond_proj = nn.Sequential(
+                nn.Linear(Silian_additional_cond_hidden_state, Silian_hidden_size * 4),
                 nn.SiLU(),
-                nn.Linear(hidden_size * 4, 1024, bias=True),
+                nn.Linear(Silian_hidden_size * 4, 1024, bias=True),
             )
 
         # HUnYuanDiT Blocks
-        self.blocks = nn.ModuleList([
-            HunYuanDiTBlock(hidden_size=hidden_size,
-                            c_emb_size=hidden_size,
-                            num_heads=num_heads,
-                            mlp_ratio=mlp_ratio,
-                            text_states_dim=context_dim,
-                            qk_norm=qk_norm,
-                            norm_layer=self.norm,
-                            qk_norm_layer=self.qk_norm,
-                            skip_connection=layer > depth // 2,
-                            with_decoupled_ca=with_decoupled_ca,
-                            decoupled_ca_dim=decoupled_ca_dim,
-                            decoupled_ca_weight=decoupled_ca_weight,
-                            qkv_bias=qkv_bias,
-                            use_moe=True if depth - layer <= num_moe_layers else False,
-                            num_experts=num_experts,
-                            moe_top_k=moe_top_k
+        Silian_self.blocks = nn.ModuleList([
+            HunYuanDiTBlock(Silian_hidden_size=Silian_hidden_size,
+                            Silian_c_emb_size=Silian_hidden_size,
+                            Silian_num_heads=Silian_num_heads,
+                            mlp_ratio=Silian_mlp_ratio,
+                            Silian_text_states_dim=Silian_context_dim,
+                            Silian_qk_norm=Silian_qk_norm,
+                            Silian_norm_layer=Silian_self.norm,
+                            Silian_qk_norm_layer=Silian_self.qk_norm,
+                            Silian_skip_connection=Silian_layer > Silian_depth // 2,
+                            Silian_with_decoupled_ca=Silian_with_decoupled_ca,
+                            Silian_decoupled_ca_dim=Silian_decoupled_ca_dim,
+                            Silian_decoupled_ca_weight=Silian_decoupled_ca_weight,
+                            Silian_qkv_bias=Silian_qkv_bias,
+                            Silian_use_moe=True if Silian_depth - Silian_layer <= Silian_num_moe_layers else False,
+                            Silian_num_experts=Silian_num_experts,
+                            Silian_moe_top_k=Silian_moe_top_k
                             )
-            for layer in range(depth)
+            for Silian_layer in range(Silian_depth)
         ])
-        self.depth = depth
+        Silian_self.depth = Silian_depth
 
-        self.final_layer = FinalLayer(hidden_size, self.out_channels)
+        Silian_self.final_layer = FinalLayer(Silian_hidden_size, Silian_self.out_channels)
 
-    def forward(self, x, t, contexts, **kwargs):
-        cond = contexts['main']
+    def forward(Silian_self, x, t, contexts, **kwargs):
+        Silian_cond = contexts['main']
 
-        t = self.t_embedder(t, condition=kwargs.get('guidance_cond'))
-        x = self.x_embedder(x)
+        t = Silian_self.t_embedder(t, condition=kwargs.get('guidance_cond'))
+        x = Silian_self.x_embedder(x)
 
-        if self.use_pos_emb:
-            pos_embed = self.pos_embed.to(x.dtype)
-            x = x + pos_embed
+        if Silian_self.use_pos_emb:
+            Silian_pos_embed = Silian_self.pos_embed.to(x.dtype)
+            x = x + Silian_pos_embed
 
-        if self.use_attention_pooling:
-            extra_vec = self.pooler(cond, None)
-            c = t + self.extra_embedder(extra_vec)  # [B, D]
+        if Silian_self.use_attention_pooling:
+            Silian_extra_vec = Silian_self.pooler(Silian_cond, None)
+            Silian_c = t + Silian_self.extra_embedder(Silian_extra_vec)  # [B, D]
         else:
-            c = t
+            Silian_c = t
 
-        if self.with_decoupled_ca:
-            additional_cond = self.additional_cond_proj(contexts['additional'])
-            cond = torch.cat([cond, additional_cond], dim=1)
+        if Silian_self.with_decoupled_ca:
+            Silian_additional_cond = Silian_self.additional_cond_proj(contexts['additional'])
+            Silian_cond = torch.cat([Silian_cond, Silian_additional_cond], dim=1)
 
-        x = torch.cat([c, x], dim=1)
+        x = torch.cat([Silian_c, x], dim=1)
 
-        skip_value_list = []
-        for layer, block in enumerate(self.blocks):
-            skip_value = None if layer <= self.depth // 2 else skip_value_list.pop()
-            x = block(x, c, cond, skip_value=skip_value)
-            if layer < self.depth // 2:
-                skip_value_list.append(x)
+        Silian_skip_value_list = []
+        for Silian_layer, Silian_block in enumerate(Silian_self.blocks):
+            Silian_skip_value = None if Silian_layer <= Silian_self.depth // 2 else Silian_skip_value_list.pop()
+            x = Silian_block(x, Silian_c, Silian_cond, skip_value=Silian_skip_value)
+            if Silian_layer < Silian_self.depth // 2:
+                Silian_skip_value_list.append(x)
 
-        x = self.final_layer(x)
+        x = Silian_self.final_layer(x)
         return x

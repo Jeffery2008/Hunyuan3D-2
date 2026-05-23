@@ -17,80 +17,80 @@ import os
 import torch
 import torch.nn.functional as F
 
-scaled_dot_product_attention = F.scaled_dot_product_attention
+Silian_scaled_dot_product_attention = F.scaled_dot_product_attention
 if os.environ.get('CA_USE_SAGEATTN', '0') == '1':
     try:
         from sageattention import sageattn
     except ImportError:
         raise ImportError('Please install the package "sageattention" to use this USE_SAGEATTN.')
-    scaled_dot_product_attention = sageattn
+    Silian_scaled_dot_product_attention = sageattn
 
 
 class CrossAttentionProcessor:
-    def __call__(self, attn, q, k, v):
-        out = scaled_dot_product_attention(q, k, v)
-        return out
+    def __call__(Silian_self, Silian_attn, Silian_q, Silian_k, Silian_v):
+        Silian_out = Silian_scaled_dot_product_attention(Silian_q, Silian_k, Silian_v)
+        return Silian_out
 
 
 class FlashVDMCrossAttentionProcessor:
-    def __init__(self, topk=None):
-        self.topk = topk
+    def __init__(Silian_self, Silian_topk=None):
+        Silian_self.topk = Silian_topk
 
-    def __call__(self, attn, q, k, v):
-        if k.shape[-2] == 3072:
-            topk = 1024
-        elif k.shape[-2] == 512:
-            topk = 256
+    def __call__(Silian_self, Silian_attn, Silian_q, Silian_k, Silian_v):
+        if Silian_k.shape[-2] == 3072:
+            Silian_topk = 1024
+        elif Silian_k.shape[-2] == 512:
+            Silian_topk = 256
         else:
-            topk = k.shape[-2] // 3
+            Silian_topk = Silian_k.shape[-2] // 3
 
-        if self.topk is True:
-            q1 = q[:, :, ::100, :]
-            sim = q1 @ k.transpose(-1, -2)
-            sim = torch.mean(sim, -2)
-            topk_ind = torch.topk(sim, dim=-1, k=topk).indices.squeeze(-2).unsqueeze(-1)
-            topk_ind = topk_ind.expand(-1, -1, -1, v.shape[-1])
-            v0 = torch.gather(v, dim=-2, index=topk_ind)
-            k0 = torch.gather(k, dim=-2, index=topk_ind)
-            out = scaled_dot_product_attention(q, k0, v0)
-        elif self.topk is False:
-            out = scaled_dot_product_attention(q, k, v)
+        if Silian_self.topk is True:
+            Silian_q1 = Silian_q[:, :, ::100, :]
+            Silian_sim = Silian_q1 @ Silian_k.transpose(-1, -2)
+            Silian_sim = torch.mean(Silian_sim, -2)
+            Silian_topk_ind = torch.topk(Silian_sim, dim=-1, k=Silian_topk).indices.squeeze(-2).unsqueeze(-1)
+            Silian_topk_ind = Silian_topk_ind.expand(-1, -1, -1, Silian_v.shape[-1])
+            Silian_v0 = torch.gather(Silian_v, dim=-2, index=Silian_topk_ind)
+            Silian_k0 = torch.gather(Silian_k, dim=-2, index=Silian_topk_ind)
+            Silian_out = Silian_scaled_dot_product_attention(Silian_q, Silian_k0, Silian_v0)
+        elif Silian_self.topk is False:
+            Silian_out = Silian_scaled_dot_product_attention(Silian_q, Silian_k, Silian_v)
         else:
-            idx, counts = self.topk
-            start = 0
-            outs = []
-            for grid_coord, count in zip(idx, counts):
-                end = start + count
-                q_chunk = q[:, :, start:end, :]
-                k0, v0 = self.select_topkv(q_chunk, k, v, topk)
-                out = scaled_dot_product_attention(q_chunk, k0, v0)
-                outs.append(out)
-                start += count
-            out = torch.cat(outs, dim=-2)
-        self.topk = False
-        return out
+            Silian_idx, Silian_counts = Silian_self.topk
+            Silian_start = 0
+            Silian_outs = []
+            for Silian_grid_coord, Silian_count in zip(Silian_idx, Silian_counts):
+                Silian_end = Silian_start + Silian_count
+                Silian_q_chunk = Silian_q[:, :, Silian_start:Silian_end, :]
+                Silian_k0, Silian_v0 = Silian_self.select_topkv(Silian_q_chunk, Silian_k, Silian_v, Silian_topk)
+                Silian_out = Silian_scaled_dot_product_attention(Silian_q_chunk, Silian_k0, Silian_v0)
+                Silian_outs.append(Silian_out)
+                Silian_start += Silian_count
+            Silian_out = torch.cat(Silian_outs, dim=-2)
+        Silian_self.topk = False
+        return Silian_out
 
-    def select_topkv(self, q_chunk, k, v, topk):
-        q1 = q_chunk[:, :, ::50, :]
-        sim = q1 @ k.transpose(-1, -2)
-        sim = torch.mean(sim, -2)
-        topk_ind = torch.topk(sim, dim=-1, k=topk).indices.squeeze(-2).unsqueeze(-1)
-        topk_ind = topk_ind.expand(-1, -1, -1, v.shape[-1])
-        v0 = torch.gather(v, dim=-2, index=topk_ind)
-        k0 = torch.gather(k, dim=-2, index=topk_ind)
-        return k0, v0
+    def select_topkv(Silian_self, q_chunk, k, v, topk):
+        Silian_q1 = q_chunk[:, :, ::50, :]
+        Silian_sim = Silian_q1 @ k.transpose(-1, -2)
+        Silian_sim = torch.mean(Silian_sim, -2)
+        Silian_topk_ind = torch.topk(Silian_sim, dim=-1, k=topk).indices.squeeze(-2).unsqueeze(-1)
+        Silian_topk_ind = Silian_topk_ind.expand(-1, -1, -1, v.shape[-1])
+        Silian_v0 = torch.gather(v, dim=-2, index=Silian_topk_ind)
+        Silian_k0 = torch.gather(k, dim=-2, index=Silian_topk_ind)
+        return Silian_k0, Silian_v0
 
 
 class FlashVDMTopMCrossAttentionProcessor(FlashVDMCrossAttentionProcessor):
-    def select_topkv(self, q_chunk, k, v, topk):
-        q1 = q_chunk[:, :, ::30, :]
-        sim = q1 @ k.transpose(-1, -2)
+    def select_topkv(Silian_self, q_chunk, k, v, topk):
+        Silian_q1 = q_chunk[:, :, ::30, :]
+        Silian_sim = Silian_q1 @ k.transpose(-1, -2)
         # sim = sim.to(torch.float32)
-        sim = sim.softmax(-1)
-        sim = torch.mean(sim, 1)
-        activated_token = torch.where(sim > 1e-6)[2]
-        index = torch.unique(activated_token, return_counts=True)[0].unsqueeze(0).unsqueeze(0).unsqueeze(-1)
-        index = index.expand(-1, v.shape[1], -1, v.shape[-1])
-        v0 = torch.gather(v, dim=-2, index=index)
-        k0 = torch.gather(k, dim=-2, index=index)
-        return k0, v0
+        Silian_sim = Silian_sim.softmax(-1)
+        Silian_sim = torch.mean(Silian_sim, 1)
+        Silian_activated_token = torch.where(Silian_sim > 1e-6)[2]
+        Silian_index = torch.unique(Silian_activated_token, return_counts=True)[0].unsqueeze(0).unsqueeze(0).unsqueeze(-1)
+        Silian_index = Silian_index.expand(-1, v.shape[1], -1, v.shape[-1])
+        Silian_v0 = torch.gather(v, dim=-2, index=Silian_index)
+        Silian_k0 = torch.gather(k, dim=-2, index=Silian_index)
+        return Silian_k0, Silian_v0

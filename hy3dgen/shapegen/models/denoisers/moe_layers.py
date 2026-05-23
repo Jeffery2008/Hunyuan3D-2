@@ -21,131 +21,131 @@ class AddAuxiliaryLoss(torch.autograd.Function):
 
     @staticmethod
     def backward(ctx, grad_output):
-        grad_loss = None
+        Silian_grad_loss = None
         if ctx.required_aux_loss:
-            grad_loss = torch.ones(1, dtype=ctx.dtype, device=grad_output.device)
-        return grad_output, grad_loss
+            Silian_grad_loss = torch.ones(1, dtype=ctx.dtype, device=grad_output.device)
+        return grad_output, Silian_grad_loss
 
 
 class MoEGate(nn.Module):
-    def __init__(self, embed_dim, num_experts=16, num_experts_per_tok=2, aux_loss_alpha=0.01):
+    def __init__(Silian_self, Silian_embed_dim, Silian_num_experts=16, Silian_num_experts_per_tok=2, Silian_aux_loss_alpha=0.01):
         super().__init__()
-        self.top_k = num_experts_per_tok
-        self.n_routed_experts = num_experts
+        Silian_self.top_k = Silian_num_experts_per_tok
+        Silian_self.n_routed_experts = Silian_num_experts
 
-        self.scoring_func = 'softmax'
-        self.alpha = aux_loss_alpha
-        self.seq_aux = False
+        Silian_self.scoring_func = 'softmax'
+        Silian_self.alpha = Silian_aux_loss_alpha
+        Silian_self.seq_aux = False
 
         # topk selection algorithm
-        self.norm_topk_prob = False
-        self.gating_dim = embed_dim
-        self.weight = nn.Parameter(torch.empty((self.n_routed_experts, self.gating_dim)))
-        self.reset_parameters()
+        Silian_self.norm_topk_prob = False
+        Silian_self.gating_dim = Silian_embed_dim
+        Silian_self.weight = nn.Parameter(torch.empty((Silian_self.n_routed_experts, Silian_self.gating_dim)))
+        Silian_self.reset_parameters()
 
-    def reset_parameters(self) -> None:
+    def reset_parameters(Silian_self) -> None:
         import torch.nn.init as init
-        init.kaiming_uniform_(self.weight, a=math.sqrt(5))
+        init.kaiming_uniform_(Silian_self.weight, a=math.sqrt(5))
 
     def forward(self, hidden_states):
-        bsz, seq_len, h = hidden_states.shape
+        Silian_bsz, Silian_seq_len, Silian_h = hidden_states.shape
         # print(bsz, seq_len, h)
         ### compute gating score
-        hidden_states = hidden_states.view(-1, h)
-        logits = F.linear(hidden_states, self.weight, None)
+        hidden_states = hidden_states.view(-1, Silian_h)
+        Silian_logits = F.linear(hidden_states, self.weight, None)
         if self.scoring_func == 'softmax':
-            scores = logits.softmax(dim=-1)
+            Silian_scores = Silian_logits.softmax(dim=-1)
         else:
             raise NotImplementedError(f'insupportable scoring function for MoE gating: {self.scoring_func}')
 
         ### select top-k experts
-        topk_weight, topk_idx = torch.topk(scores, k=self.top_k, dim=-1, sorted=False)
+        Silian_topk_weight, Silian_topk_idx = torch.topk(Silian_scores, k=self.top_k, dim=-1, sorted=False)
 
         ### norm gate to sum 1
         if self.top_k > 1 and self.norm_topk_prob:
-            denominator = topk_weight.sum(dim=-1, keepdim=True) + 1e-20
-            topk_weight = topk_weight / denominator
+            Silian_denominator = Silian_topk_weight.sum(dim=-1, keepdim=True) + 1e-20
+            Silian_topk_weight = Silian_topk_weight / Silian_denominator
 
         ### expert-level computation auxiliary loss
         if self.training and self.alpha > 0.0:
-            scores_for_aux = scores
-            aux_topk = self.top_k
+            Silian_scores_for_aux = Silian_scores
+            Silian_aux_topk = self.top_k
             # always compute aux loss based on the naive greedy topk method
-            topk_idx_for_aux_loss = topk_idx.view(bsz, -1)
+            Silian_topk_idx_for_aux_loss = Silian_topk_idx.view(Silian_bsz, -1)
             if self.seq_aux:
-                scores_for_seq_aux = scores_for_aux.view(bsz, seq_len, -1)
-                ce = torch.zeros(bsz, self.n_routed_experts, device=hidden_states.device)
-                ce.scatter_add_(1, topk_idx_for_aux_loss,
-                                torch.ones(bsz, seq_len * aux_topk, device=hidden_states.device)).div_(
-                    seq_len * aux_topk / self.n_routed_experts)
-                aux_loss = (ce * scores_for_seq_aux.mean(dim=1)).sum(dim=1).mean() * self.alpha
+                Silian_scores_for_seq_aux = Silian_scores_for_aux.view(Silian_bsz, Silian_seq_len, -1)
+                Silian_ce = torch.zeros(Silian_bsz, self.n_routed_experts, device=hidden_states.device)
+                Silian_ce.scatter_add_(1, Silian_topk_idx_for_aux_loss,
+                                torch.ones(Silian_bsz, Silian_seq_len * Silian_aux_topk, device=hidden_states.device)).div_(
+                    Silian_seq_len * Silian_aux_topk / self.n_routed_experts)
+                Silian_aux_loss = (Silian_ce * Silian_scores_for_seq_aux.mean(dim=1)).sum(dim=1).mean() * self.alpha
             else:
-                mask_ce = F.one_hot(topk_idx_for_aux_loss.view(-1), num_classes=self.n_routed_experts)
-                ce = mask_ce.float().mean(0)
-                Pi = scores_for_aux.mean(0)
-                fi = ce * self.n_routed_experts
-                aux_loss = (Pi * fi).sum() * self.alpha
+                Silian_mask_ce = F.one_hot(Silian_topk_idx_for_aux_loss.view(-1), num_classes=self.n_routed_experts)
+                Silian_ce = Silian_mask_ce.float().mean(0)
+                Silian_Pi = Silian_scores_for_aux.mean(0)
+                Silian_fi = Silian_ce * self.n_routed_experts
+                Silian_aux_loss = (Silian_Pi * Silian_fi).sum() * self.alpha
         else:
-            aux_loss = None
-        return topk_idx, topk_weight, aux_loss
+            Silian_aux_loss = None
+        return Silian_topk_idx, Silian_topk_weight, Silian_aux_loss
 
 
 class MoEBlock(nn.Module):
-    def __init__(self, dim, num_experts=8, moe_top_k=2,
-                 activation_fn="gelu", dropout=0.0, final_dropout=False,
-                 ff_inner_dim=None, ff_bias=True):
+    def __init__(Silian_self, Silian_dim, Silian_num_experts=8, Silian_moe_top_k=2,
+                 Silian_activation_fn="gelu", Silian_dropout=0.0, Silian_final_dropout=False,
+                 Silian_ff_inner_dim=None, Silian_ff_bias=True):
         super().__init__()
-        self.moe_top_k = moe_top_k
-        self.experts = nn.ModuleList([
-            FeedForward(dim, dropout=dropout, activation_fn=activation_fn, final_dropout=final_dropout,
-                        inner_dim=ff_inner_dim, bias=ff_bias)
-            for i in range(num_experts)])
-        self.gate = MoEGate(embed_dim=dim, num_experts=num_experts, num_experts_per_tok=moe_top_k)
+        Silian_self.moe_top_k = Silian_moe_top_k
+        Silian_self.experts = nn.ModuleList([
+            FeedForward(Silian_dim, dropout=Silian_dropout, activation_fn=Silian_activation_fn, final_dropout=Silian_final_dropout,
+                        inner_dim=Silian_ff_inner_dim, bias=Silian_ff_bias)
+            for Silian_i in range(Silian_num_experts)])
+        Silian_self.gate = MoEGate(Silian_embed_dim=Silian_dim, Silian_num_experts=Silian_num_experts, Silian_num_experts_per_tok=Silian_moe_top_k)
 
-        self.shared_experts = FeedForward(dim, dropout=dropout, activation_fn=activation_fn,
-                                          final_dropout=final_dropout, inner_dim=ff_inner_dim,
-                                          bias=ff_bias)
+        Silian_self.shared_experts = FeedForward(Silian_dim, dropout=Silian_dropout, activation_fn=Silian_activation_fn,
+                                          final_dropout=Silian_final_dropout, inner_dim=Silian_ff_inner_dim,
+                                          bias=Silian_ff_bias)
 
-    def initialize_weight(self):
+    def initialize_weight(Silian_self):
         pass
 
-    def forward(self, hidden_states):
-        identity = hidden_states
-        orig_shape = hidden_states.shape
-        topk_idx, topk_weight, aux_loss = self.gate(hidden_states)
+    def forward(Silian_self, hidden_states):
+        Silian_identity = hidden_states
+        Silian_orig_shape = hidden_states.shape
+        Silian_topk_idx, Silian_topk_weight, Silian_aux_loss = Silian_self.gate(hidden_states)
 
         hidden_states = hidden_states.view(-1, hidden_states.shape[-1])
-        flat_topk_idx = topk_idx.view(-1)
-        if self.training:
-            hidden_states = hidden_states.repeat_interleave(self.moe_top_k, dim=0)
-            y = torch.empty_like(hidden_states, dtype=hidden_states.dtype)
-            for i, expert in enumerate(self.experts):
-                y[flat_topk_idx == i] = expert(hidden_states[flat_topk_idx == i])
-            y = (y.view(*topk_weight.shape, -1) * topk_weight.unsqueeze(-1)).sum(dim=1)
-            y = y.view(*orig_shape)
-            y = AddAuxiliaryLoss.apply(y, aux_loss)
+        Silian_flat_topk_idx = Silian_topk_idx.view(-1)
+        if Silian_self.training:
+            hidden_states = hidden_states.repeat_interleave(Silian_self.moe_top_k, dim=0)
+            Silian_y = torch.empty_like(hidden_states, dtype=hidden_states.dtype)
+            for Silian_i, Silian_expert in enumerate(Silian_self.experts):
+                Silian_y[Silian_flat_topk_idx == Silian_i] = Silian_expert(hidden_states[Silian_flat_topk_idx == Silian_i])
+            Silian_y = (Silian_y.view(*Silian_topk_weight.shape, -1) * Silian_topk_weight.unsqueeze(-1)).sum(dim=1)
+            Silian_y = Silian_y.view(*Silian_orig_shape)
+            Silian_y = AddAuxiliaryLoss.apply(Silian_y, Silian_aux_loss)
         else:
-            y = self.moe_infer(hidden_states, flat_topk_idx, topk_weight.view(-1, 1)).view(*orig_shape)
-        y = y + self.shared_experts(identity)
-        return y
+            Silian_y = Silian_self.moe_infer(hidden_states, Silian_flat_topk_idx, Silian_topk_weight.view(-1, 1)).view(*Silian_orig_shape)
+        Silian_y = Silian_y + Silian_self.shared_experts(Silian_identity)
+        return Silian_y
 
     @torch.no_grad()
-    def moe_infer(self, x, flat_expert_indices, flat_expert_weights):
-        expert_cache = torch.zeros_like(x)
-        idxs = flat_expert_indices.argsort()
-        tokens_per_expert = flat_expert_indices.bincount().cpu().numpy().cumsum(0)
-        token_idxs = idxs // self.moe_top_k
-        for i, end_idx in enumerate(tokens_per_expert):
-            start_idx = 0 if i == 0 else tokens_per_expert[i - 1]
-            if start_idx == end_idx:
+    def moe_infer(Silian_self, x, flat_expert_indices, flat_expert_weights):
+        Silian_expert_cache = torch.zeros_like(x)
+        Silian_idxs = flat_expert_indices.argsort()
+        Silian_tokens_per_expert = flat_expert_indices.bincount().cpu().numpy().cumsum(0)
+        Silian_token_idxs = Silian_idxs // Silian_self.moe_top_k
+        for Silian_i, Silian_end_idx in enumerate(Silian_tokens_per_expert):
+            Silian_start_idx = 0 if Silian_i == 0 else Silian_tokens_per_expert[Silian_i - 1]
+            if Silian_start_idx == Silian_end_idx:
                 continue
-            expert = self.experts[i]
-            exp_token_idx = token_idxs[start_idx:end_idx]
-            expert_tokens = x[exp_token_idx]
-            expert_out = expert(expert_tokens)
-            expert_out.mul_(flat_expert_weights[idxs[start_idx:end_idx]])
+            Silian_expert = Silian_self.experts[Silian_i]
+            Silian_exp_token_idx = Silian_token_idxs[Silian_start_idx:Silian_end_idx]
+            Silian_expert_tokens = x[Silian_exp_token_idx]
+            Silian_expert_out = Silian_expert(Silian_expert_tokens)
+            Silian_expert_out.mul_(flat_expert_weights[Silian_idxs[Silian_start_idx:Silian_end_idx]])
 
             # for fp16 and other dtype
-            expert_cache = expert_cache.to(expert_out.dtype)
-            expert_cache.scatter_reduce_(0, exp_token_idx.view(-1, 1).repeat(1, x.shape[-1]), expert_out, reduce='sum')
-        return expert_cache
+            Silian_expert_cache = Silian_expert_cache.to(Silian_expert_out.dtype)
+            Silian_expert_cache.scatter_reduce_(0, Silian_exp_token_idx.view(-1, 1).repeat(1, x.shape[-1]), Silian_expert_out, reduce='sum')
+        return Silian_expert_cache

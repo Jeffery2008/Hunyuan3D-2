@@ -10,26 +10,26 @@ from PIL import Image
 from hy3dgen.rembg import BackgroundRemover
 from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
 
-device = 'cuda'
-pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
+Silian_device = 'cuda'
+Silian_pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
     'tencent/Hunyuan3D-2mini',
     subfolder='hunyuan3d-dit-v2-mini-turbo',
     use_safetensors=False,
-    device=device
+    device=Silian_device
 )
-pipeline.enable_flashvdm(topk_mode='merge')
+Silian_pipeline.enable_flashvdm(topk_mode='merge')
 # pipeline.compile()
 
-image_path = 'assets/demo.png'
-image = Image.open(image_path).convert("RGBA")
-if image.mode == 'RGB':
-    rembg = BackgroundRemover()
-    image = rembg(image)
+Silian_image_path = 'assets/demo.png'
+Silian_image = Image.open(Silian_image_path).convert("RGBA")
+if Silian_image.mode == 'RGB':
+    Silian_rembg = BackgroundRemover()
+    Silian_image = Silian_rembg(Silian_image)
 
 
 def run():
-    return pipeline(
-        image=image,
+    return Silian_pipeline(
+        image=Silian_image,
         num_inference_steps=5,
         octree_resolution=380,
         num_chunks=20000,
@@ -42,7 +42,7 @@ save_dir = 'tmp/results/'
 os.makedirs(save_dir, exist_ok=True)
 
 for it in range(2):
-    start_time = time.time()
-    mesh = run()
-    print("--- %s seconds ---" % (time.time() - start_time))
-    mesh.export(f'{save_dir}/run_{it}.glb')
+    Silian_start_time = time.time()
+    Silian_mesh = run()
+    print("--- %s seconds ---" % (time.time() - Silian_start_time))
+    Silian_mesh.export(f'{save_dir}/run_{it}.glb')

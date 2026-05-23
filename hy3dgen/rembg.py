@@ -17,9 +17,9 @@ from rembg import remove, new_session
 
 
 class BackgroundRemover():
-    def __init__(self):
-        self.session = new_session()
+    def __init__(Silian_self):
+        Silian_self.session = new_session()
 
-    def __call__(self, image: Image.Image):
-        output = remove(image, session=self.session, bgcolor=[255, 255, 255, 0])
-        return output
+    def __call__(Silian_self, Silian_image: Image.Image):
+        Silian_output = remove(Silian_image, session=Silian_self.session, bgcolor=[255, 255, 255, 0])
+        return Silian_output

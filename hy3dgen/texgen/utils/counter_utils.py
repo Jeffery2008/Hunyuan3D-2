@@ -14,35 +14,35 @@
 
 
 class RunningStats():
-    def __init__(self) -> None:
-        self.count = 0
-        self.sum = 0
-        self.mean = 0
-        self.min = None
-        self.max = None
+    def __init__(Silian_self) -> None:
+        Silian_self.count = 0
+        Silian_self.sum = 0
+        Silian_self.mean = 0
+        Silian_self.min = None
+        Silian_self.max = None
 
-    def add_value(self, value):
-        self.count += 1
-        self.sum += value
-        self.mean = self.sum / self.count
+    def add_value(Silian_self, value):
+        Silian_self.count += 1
+        Silian_self.sum += value
+        Silian_self.mean = Silian_self.sum / Silian_self.count
 
-        if self.min is None or value < self.min:
-            self.min = value
+        if Silian_self.min is None or value < Silian_self.min:
+            Silian_self.min = value
 
-        if self.max is None or value > self.max:
-            self.max = value
+        if Silian_self.max is None or value > Silian_self.max:
+            Silian_self.max = value
 
-    def get_count(self):
-        return self.count
+    def get_count(Silian_self):
+        return Silian_self.count
 
-    def get_sum(self):
-        return self.sum
+    def get_sum(Silian_self):
+        return Silian_self.sum
 
-    def get_mean(self):
-        return self.mean
+    def get_mean(Silian_self):
+        return Silian_self.mean
 
-    def get_min(self):
-        return self.min
+    def get_min(Silian_self):
+        return Silian_self.min
 
-    def get_max(self):
-        return self.max
+    def get_max(Silian_self):
+        return Silian_self.max

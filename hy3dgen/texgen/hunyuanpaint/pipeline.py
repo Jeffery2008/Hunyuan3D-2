@@ -34,14 +34,14 @@ from diffusers.callbacks import MultiPipelineCallbacks, PipelineCallback
 from diffusers.image_processor import PipelineImageInput
 from diffusers.image_processor import VaeImageProcessor
 from diffusers.pipelines.stable_diffusion.pipeline_output import StableDiffusionPipelineOutput
-from diffusers.pipelines.stable_diffusion.pipeline_stable_diffusion import StableDiffusionPipeline, \
+from diffusers.pipelines.stable_diffusion.pipeline_stable_diffusion import StableDiffusionPipeline,\
     retrieve_timesteps, rescale_noise_cfg
 from diffusers.schedulers import KarrasDiffusionSchedulers, LCMScheduler
 from diffusers.utils import deprecate
 from einops import rearrange
 from transformers import CLIPImageProcessor, CLIPTextModel, CLIPTokenizer, CLIPVisionModelWithProjection
 
-from .unet.modules import UNet2p5DConditionModel, \
+from .unet.modules import UNet2p5DConditionModel,\
     compute_multi_resolution_mask, compute_multi_resolution_discrete_voxel_indice
 
 def guidance_scale_embedding(w, embedding_dim=512, dtype=torch.float32):
@@ -62,31 +62,31 @@ def guidance_scale_embedding(w, embedding_dim=512, dtype=torch.float32):
     assert len(w.shape) == 1
     w = w * 1000.0
 
-    half_dim = embedding_dim // 2
-    emb = torch.log(torch.tensor(10000.0)) / (half_dim - 1)
-    emb = torch.exp(torch.arange(half_dim, dtype=dtype) * -emb)
-    emb = w.to(dtype)[:, None] * emb[None, :]
-    emb = torch.cat([torch.sin(emb), torch.cos(emb)], dim=1)
+    Silian_half_dim = embedding_dim // 2
+    Silian_emb = torch.log(torch.tensor(10000.0)) / (Silian_half_dim - 1)
+    Silian_emb = torch.exp(torch.arange(Silian_half_dim, dtype=dtype) * -Silian_emb)
+    Silian_emb = w.to(dtype)[:, None] * Silian_emb[None, :]
+    Silian_emb = torch.cat([torch.sin(Silian_emb), torch.cos(Silian_emb)], dim=1)
     if embedding_dim % 2 == 1:  # zero pad
-        emb = torch.nn.functional.pad(emb, (0, 1))
-    assert emb.shape == (w.shape[0], embedding_dim)
-    return emb
+        Silian_emb = torch.nn.functional.pad(Silian_emb, (0, 1))
+    assert Silian_emb.shape == (w.shape[0], embedding_dim)
+    return Silian_emb
 
 
 def append_dims(x, target_dims):
     """Appends dimensions to the end of a tensor until it has target_dims dimensions."""
-    dims_to_append = target_dims - x.ndim
-    if dims_to_append < 0:
+    Silian_dims_to_append = target_dims - x.ndim
+    if Silian_dims_to_append < 0:
         raise ValueError(f"input has {x.ndim} dims but target_dims is {target_dims}, which is less")
-    return x[(...,) + (None,) * dims_to_append]
+    return x[(...,) + (None,) * Silian_dims_to_append]
 
 
 # From LCMScheduler.get_scalings_for_boundary_condition_discrete
 def scalings_for_boundary_conditions(timestep, sigma_data=0.5, timestep_scaling=10.0):
-    scaled_timestep = timestep_scaling * timestep
-    c_skip = sigma_data ** 2 / (scaled_timestep ** 2 + sigma_data ** 2)
-    c_out = scaled_timestep / (scaled_timestep ** 2 + sigma_data ** 2) ** 0.5
-    return c_skip, c_out
+    Silian_scaled_timestep = timestep_scaling * timestep
+    Silian_c_skip = sigma_data ** 2 / (Silian_scaled_timestep ** 2 + sigma_data ** 2)
+    Silian_c_out = Silian_scaled_timestep / (Silian_scaled_timestep ** 2 + sigma_data ** 2) ** 0.5
+    return Silian_c_skip, Silian_c_out
 
 
 # Compare LCMScheduler.step, Step 4
@@ -95,18 +95,18 @@ def get_predicted_original_sample(model_output, timesteps, sample, prediction_ty
     sigmas = extract_into_tensor(sigmas, timesteps, sample.shape, N_gen)
     model_output = rearrange(model_output, '(b n) c h w -> b n c h w', n=N_gen)
     if prediction_type == "epsilon":
-        pred_x_0 = (sample - sigmas * model_output) / alphas
+        Silian_pred_x_0 = (sample - sigmas * model_output) / alphas
     elif prediction_type == "sample":
-        pred_x_0 = model_output
+        Silian_pred_x_0 = model_output
     elif prediction_type == "v_prediction":
-        pred_x_0 = alphas * sample - sigmas * model_output
+        Silian_pred_x_0 = alphas * sample - sigmas * model_output
     else:
         raise ValueError(
             f"Prediction type {prediction_type} is not supported; currently, `epsilon`, `sample`, and `v_prediction`"
             f" are supported."
         )
 
-    return pred_x_0
+    return Silian_pred_x_0
 
 
 # Based on step 4 in DDIMScheduler.step
@@ -115,52 +115,52 @@ def get_predicted_noise(model_output, timesteps, sample, prediction_type, alphas
     sigmas = extract_into_tensor(sigmas, timesteps, sample.shape, N_gen)
     model_output = rearrange(model_output, '(b n) c h w -> b n c h w', n=N_gen)
     if prediction_type == "epsilon":
-        pred_epsilon = model_output
+        Silian_pred_epsilon = model_output
     elif prediction_type == "sample":
-        pred_epsilon = (sample - alphas * model_output) / sigmas
+        Silian_pred_epsilon = (sample - alphas * model_output) / sigmas
     elif prediction_type == "v_prediction":
-        pred_epsilon = alphas * model_output + sigmas * sample
+        Silian_pred_epsilon = alphas * model_output + sigmas * sample
     else:
         raise ValueError(
             f"Prediction type {prediction_type} is not supported; currently, `epsilon`, `sample`, and `v_prediction`"
             f" are supported."
         )
 
-    return pred_epsilon
-    
+    return Silian_pred_epsilon
+
 def extract_into_tensor(a, t, x_shape, N_gen):
     # b, *_ = t.shape
-    out = a.gather(-1, t)
-    out = out.repeat(N_gen)
-    out = rearrange(out, '(b n) -> b n', n=N_gen)
-    b, c, *_ = out.shape
-    return out.reshape(b, c, *((1,) * (len(x_shape) - 2)))
+    Silian_out = a.gather(-1, t)
+    Silian_out = Silian_out.repeat(N_gen)
+    Silian_out = rearrange(Silian_out, '(b n) -> b n', n=N_gen)
+    Silian_b, Silian_c, *_ = Silian_out.shape
+    return Silian_out.reshape(Silian_b, Silian_c, *((1,) * (len(x_shape) - 2)))
 
 class DDIMSolver:
-    def __init__(self, alpha_cumprods, timesteps=1000, ddim_timesteps=50):
+    def __init__(Silian_self, Silian_alpha_cumprods, Silian_timesteps=1000, Silian_ddim_timesteps=50):
         # DDIM sampling parameters
-        step_ratio = timesteps // ddim_timesteps
-        self.ddim_timesteps = (np.arange(1, ddim_timesteps + 1) * step_ratio).round().astype(np.int64) - 1
-        self.ddim_alpha_cumprods = alpha_cumprods[self.ddim_timesteps]
-        self.ddim_alpha_cumprods_prev = np.asarray(
-            [alpha_cumprods[0]] + alpha_cumprods[self.ddim_timesteps[:-1]].tolist()
+        Silian_step_ratio = Silian_timesteps // Silian_ddim_timesteps
+        Silian_self.ddim_timesteps = (np.arange(1, Silian_ddim_timesteps + 1) * Silian_step_ratio).round().astype(np.int64) - 1
+        Silian_self.ddim_alpha_cumprods = Silian_alpha_cumprods[Silian_self.ddim_timesteps]
+        Silian_self.ddim_alpha_cumprods_prev = np.asarray(
+            [Silian_alpha_cumprods[0]] + Silian_alpha_cumprods[Silian_self.ddim_timesteps[:-1]].tolist()
         )
         # convert to torch tensors
-        self.ddim_timesteps = torch.from_numpy(self.ddim_timesteps).long()
-        self.ddim_alpha_cumprods = torch.from_numpy(self.ddim_alpha_cumprods)
-        self.ddim_alpha_cumprods_prev = torch.from_numpy(self.ddim_alpha_cumprods_prev)
+        Silian_self.ddim_timesteps = torch.from_numpy(Silian_self.ddim_timesteps).long()
+        Silian_self.ddim_alpha_cumprods = torch.from_numpy(Silian_self.ddim_alpha_cumprods)
+        Silian_self.ddim_alpha_cumprods_prev = torch.from_numpy(Silian_self.ddim_alpha_cumprods_prev)
 
-    def to(self, device):
-        self.ddim_timesteps = self.ddim_timesteps.to(device)
-        self.ddim_alpha_cumprods = self.ddim_alpha_cumprods.to(device)
-        self.ddim_alpha_cumprods_prev = self.ddim_alpha_cumprods_prev.to(device)
-        return self
+    def to(Silian_self, device):
+        Silian_self.ddim_timesteps = Silian_self.ddim_timesteps.to(device)
+        Silian_self.ddim_alpha_cumprods = Silian_self.ddim_alpha_cumprods.to(device)
+        Silian_self.ddim_alpha_cumprods_prev = Silian_self.ddim_alpha_cumprods_prev.to(device)
+        return Silian_self
 
-    def ddim_step(self, pred_x0, pred_noise, timestep_index, N_gen):
-        alpha_cumprod_prev = extract_into_tensor(self.ddim_alpha_cumprods_prev, timestep_index, pred_x0.shape, N_gen)
-        dir_xt = (1.0 - alpha_cumprod_prev).sqrt() * pred_noise
-        x_prev = alpha_cumprod_prev.sqrt() * pred_x0 + dir_xt
-        return x_prev
+    def ddim_step(Silian_self, pred_x0, pred_noise, timestep_index, N_gen):
+        Silian_alpha_cumprod_prev = extract_into_tensor(Silian_self.ddim_alpha_cumprods_prev, timestep_index, pred_x0.shape, N_gen)
+        Silian_dir_xt = (1.0 - Silian_alpha_cumprod_prev).sqrt() * pred_noise
+        Silian_x_prev = Silian_alpha_cumprod_prev.sqrt() * pred_x0 + Silian_dir_xt
+        return Silian_x_prev
 
 
 @torch.no_grad()
@@ -174,18 +174,18 @@ def update_ema(target_params, source_params, rate=0.99):
     :param rate: the EMA rate (closer to 1 means slower).
     """
 
-    for targ, src in zip(target_params, source_params):
-        targ.detach().mul_(rate).add_(src, alpha=1 - rate)
-        
+    for Silian_targ, Silian_src in zip(target_params, source_params):
+        Silian_targ.detach().mul_(rate).add_(Silian_src, alpha=1 - rate)
+
 def to_rgb_image(maybe_rgba: Image.Image):
     if maybe_rgba.mode == 'RGB':
         return maybe_rgba
     elif maybe_rgba.mode == 'RGBA':
-        rgba = maybe_rgba
-        img = numpy.random.randint(127, 128, size=[rgba.size[1], rgba.size[0], 3], dtype=numpy.uint8)
-        img = Image.fromarray(img, 'RGB')
-        img.paste(rgba, mask=rgba.getchannel('A'))
-        return img
+        Silian_rgba = maybe_rgba
+        Silian_img = numpy.random.randint(127, 128, size=[Silian_rgba.size[1], Silian_rgba.size[0], 3], dtype=numpy.uint8)
+        Silian_img = Image.fromarray(Silian_img, 'RGB')
+        Silian_img.paste(Silian_rgba, mask=Silian_rgba.getchannel('A'))
+        return Silian_img
     else:
         raise ValueError("Unsupported image type.", maybe_rgba.mode)
 
@@ -193,202 +193,202 @@ def to_rgb_image(maybe_rgba: Image.Image):
 class HunyuanPaintPipeline(StableDiffusionPipeline):
 
     def __init__(
-        self,
-        vae: AutoencoderKL,
-        text_encoder: CLIPTextModel,
-        tokenizer: CLIPTokenizer,
-        unet: UNet2p5DConditionModel,
-        scheduler: KarrasDiffusionSchedulers,
-        feature_extractor: CLIPImageProcessor,
-        safety_checker=None,
-        use_torch_compile=False,
+        Silian_self,
+        Silian_vae: AutoencoderKL,
+        Silian_text_encoder: CLIPTextModel,
+        Silian_tokenizer: CLIPTokenizer,
+        Silian_unet: UNet2p5DConditionModel,
+        Silian_scheduler: KarrasDiffusionSchedulers,
+        Silian_feature_extractor: CLIPImageProcessor,
+        Silian_safety_checker=None,
+        Silian_use_torch_compile=False,
     ):
-        DiffusionPipeline.__init__(self)
+        DiffusionPipeline.__init__(Silian_self)
 
-        safety_checker = None
-        self.register_modules(
-            vae=torch.compile(vae) if use_torch_compile else vae,
-            text_encoder=text_encoder,
-            tokenizer=tokenizer,
-            unet=unet,
-            scheduler=scheduler,
-            safety_checker=safety_checker,
-            feature_extractor=torch.compile(feature_extractor) if use_torch_compile else feature_extractor,
+        Silian_safety_checker = None
+        Silian_self.register_modules(
+            vae=torch.compile(Silian_vae) if Silian_use_torch_compile else Silian_vae,
+            text_encoder=Silian_text_encoder,
+            tokenizer=Silian_tokenizer,
+            unet=Silian_unet,
+            scheduler=Silian_scheduler,
+            safety_checker=Silian_safety_checker,
+            feature_extractor=torch.compile(Silian_feature_extractor) if Silian_use_torch_compile else Silian_feature_extractor,
         )
-        self.solver = DDIMSolver(
-            scheduler.alphas_cumprod.numpy(),
-            timesteps=scheduler.config.num_train_timesteps,
-            ddim_timesteps=30,
+        Silian_self.solver = DDIMSolver(
+            Silian_scheduler.alphas_cumprod.numpy(),
+            Silian_timesteps=Silian_scheduler.config.num_train_timesteps,
+            Silian_ddim_timesteps=30,
         ).to('cuda')
-        self.vae_scale_factor = 2 ** (len(self.vae.config.block_out_channels) - 1)
-        self.image_processor = VaeImageProcessor(vae_scale_factor=self.vae_scale_factor)
-        self.is_turbo = False
+        Silian_self.vae_scale_factor = 2 ** (len(Silian_self.vae.config.block_out_channels) - 1)
+        Silian_self.image_processor = VaeImageProcessor(vae_scale_factor=Silian_self.vae_scale_factor)
+        Silian_self.is_turbo = False
 
-    def set_turbo(self, is_turbo: bool):
-        self.is_turbo = is_turbo
-        
+    def set_turbo(Silian_self, is_turbo: bool):
+        Silian_self.is_turbo = is_turbo
+
     @torch.no_grad()
-    def encode_images(self, images):
-        B = images.shape[0]
+    def encode_images(Silian_self, images):
+        Silian_B = images.shape[0]
         images = rearrange(images, 'b n c h w -> (b n) c h w')
 
-        dtype = next(self.vae.parameters()).dtype
+        Silian_dtype = next(Silian_self.vae.parameters()).dtype
         images = (images - 0.5) * 2.0
-        posterior = self.vae.encode(images.to(dtype)).latent_dist
-        latents = posterior.sample() * self.vae.config.scaling_factor
+        Silian_posterior = Silian_self.vae.encode(images.to(Silian_dtype)).latent_dist
+        Silian_latents = Silian_posterior.sample() * Silian_self.vae.config.scaling_factor
 
-        latents = rearrange(latents, '(b n) c h w -> b n c h w', b=B)
-        return latents
+        Silian_latents = rearrange(Silian_latents, '(b n) c h w -> b n c h w', b=Silian_B)
+        return Silian_latents
 
     @torch.no_grad()
     def __call__(
-        self,
-        image: Image.Image = None,
-        prompt=None,
-        negative_prompt='watermark, ugly, deformed, noisy, blurry, low contrast',
-        *args,
-        num_images_per_prompt: Optional[int] = 1,
-        guidance_scale=2.0,
-        output_type: Optional[str] = "pil",
-        width=512,
-        height=512,
-        num_inference_steps=28,
-        return_dict=True,
-        **cached_condition,
+        Silian_self,
+        Silian_image: Image.Image = None,
+        Silian_prompt=None,
+        Silian_negative_prompt='watermark, ugly, deformed, noisy, blurry, low contrast',
+        *Silian_args,
+        Silian_num_images_per_prompt: Optional[int] = 1,
+        Silian_guidance_scale=2.0,
+        Silian_output_type: Optional[str] = "pil",
+        Silian_width=512,
+        Silian_height=512,
+        Silian_num_inference_steps=28,
+        Silian_return_dict=True,
+        **Silian_cached_condition,
     ):
-        device = self._execution_device
+        Silian_device = Silian_self._execution_device
 
-        if image is None:
+        if Silian_image is None:
             raise ValueError("Inputting embeddings not supported for this pipeline. Please pass an image.")
-        assert not isinstance(image, torch.Tensor)
+        assert not isinstance(Silian_image, torch.Tensor)
 
-        if not isinstance(image, List):
-            image = [image]
-            
-        image = [to_rgb_image(img) for img in image]
+        if not isinstance(Silian_image, List):
+            Silian_image = [Silian_image]
 
-        image_vae = [torch.tensor(np.array(img) / 255.0) for img in image]
-        image_vae = [img_vae.unsqueeze(0).permute(0, 3, 1, 2).unsqueeze(0) for img_vae in image_vae]
-        image_vae = torch.cat(image_vae, dim=1)
-        image_vae = image_vae.to(device=device, dtype=self.vae.dtype)
+        Silian_image = [to_rgb_image(Silian_img) for Silian_img in Silian_image]
 
-        batch_size, N_ref = image_vae.shape[0], image_vae.shape[1]
-        assert batch_size == 1
-        assert num_images_per_prompt == 1
+        Silian_image_vae = [torch.tensor(np.array(Silian_img) / 255.0) for Silian_img in Silian_image]
+        Silian_image_vae = [Silian_img_vae.unsqueeze(0).permute(0, 3, 1, 2).unsqueeze(0) for Silian_img_vae in Silian_image_vae]
+        Silian_image_vae = torch.cat(Silian_image_vae, dim=1)
+        Silian_image_vae = Silian_image_vae.to(device=Silian_device, dtype=Silian_self.vae.dtype)
 
-        ref_latents = self.encode_images(image_vae)
+        Silian_batch_size, Silian_N_ref = Silian_image_vae.shape[0], Silian_image_vae.shape[1]
+        assert Silian_batch_size == 1
+        assert Silian_num_images_per_prompt == 1
 
-        def convert_pil_list_to_tensor(images):
-            bg_c = [1., 1., 1.]
-            images_tensor = []
-            for batch_imgs in images:
-                view_imgs = []
-                for pil_img in batch_imgs:
-                    img = numpy.asarray(pil_img, dtype=numpy.float32) / 255.
-                    if img.shape[2] > 3:
-                        alpha = img[:, :, 3:]
-                        img = img[:, :, :3] * alpha + bg_c * (1 - alpha)
-                    img = torch.from_numpy(img).permute(2, 0, 1).unsqueeze(0).contiguous().half().to("cuda")
-                    view_imgs.append(img)
-                view_imgs = torch.cat(view_imgs, dim=0)
-                images_tensor.append(view_imgs.unsqueeze(0))
+        Silian_ref_latents = Silian_self.encode_images(Silian_image_vae)
 
-            images_tensor = torch.cat(images_tensor, dim=0)
-            return images_tensor
+        def convert_pil_list_to_tensor(Silian_images):
+            Silian_bg_c = [1., 1., 1.]
+            Silian_images_tensor = []
+            for Silian_batch_imgs in Silian_images:
+                Silian_view_imgs = []
+                for Silian_pil_img in Silian_batch_imgs:
+                    Silian_img = numpy.asarray(Silian_pil_img, dtype=numpy.float32) / 255.
+                    if Silian_img.shape[2] > 3:
+                        Silian_alpha = Silian_img[:, :, 3:]
+                        Silian_img = Silian_img[:, :, :3] * Silian_alpha + Silian_bg_c * (1 - Silian_alpha)
+                    Silian_img = torch.from_numpy(Silian_img).permute(2, 0, 1).unsqueeze(0).contiguous().half().to("cuda")
+                    Silian_view_imgs.append(Silian_img)
+                Silian_view_imgs = torch.cat(Silian_view_imgs, dim=0)
+                Silian_images_tensor.append(Silian_view_imgs.unsqueeze(0))
 
-        if "normal_imgs" in cached_condition:
+            Silian_images_tensor = torch.cat(Silian_images_tensor, dim=0)
+            return Silian_images_tensor
 
-            if isinstance(cached_condition["normal_imgs"], List):
-                cached_condition["normal_imgs"] = convert_pil_list_to_tensor(cached_condition["normal_imgs"])
+        if "normal_imgs" in Silian_cached_condition:
 
-            cached_condition['normal_imgs'] = self.encode_images(cached_condition["normal_imgs"])
+            if isinstance(Silian_cached_condition["normal_imgs"], List):
+                Silian_cached_condition["normal_imgs"] = convert_pil_list_to_tensor(Silian_cached_condition["normal_imgs"])
 
-        if "position_imgs" in cached_condition:
+            Silian_cached_condition['normal_imgs'] = Silian_self.encode_images(Silian_cached_condition["normal_imgs"])
 
-            if isinstance(cached_condition["position_imgs"], List):
-                cached_condition["position_imgs"] = convert_pil_list_to_tensor(cached_condition["position_imgs"])
+        if "position_imgs" in Silian_cached_condition:
 
-            cached_condition['position_maps'] = cached_condition['position_imgs']            
-            cached_condition["position_imgs"] = self.encode_images(cached_condition["position_imgs"])
+            if isinstance(Silian_cached_condition["position_imgs"], List):
+                Silian_cached_condition["position_imgs"] = convert_pil_list_to_tensor(Silian_cached_condition["position_imgs"])
 
-        if 'camera_info_gen' in cached_condition:
-            camera_info = cached_condition['camera_info_gen']  # B,N
-            if isinstance(camera_info, List):
-                camera_info = torch.tensor(camera_info)
-            camera_info = camera_info.to(device).to(torch.int64)
-            cached_condition['camera_info_gen'] = camera_info
-        if 'camera_info_ref' in cached_condition:
-            camera_info = cached_condition['camera_info_ref']  # B,N
-            if isinstance(camera_info, List):
-                camera_info = torch.tensor(camera_info)
-            camera_info = camera_info.to(device).to(torch.int64)
-            cached_condition['camera_info_ref'] = camera_info
+            Silian_cached_condition['position_maps'] = Silian_cached_condition['position_imgs']
+            Silian_cached_condition["position_imgs"] = Silian_self.encode_images(Silian_cached_condition["position_imgs"])
 
-        cached_condition['ref_latents'] = ref_latents
+        if 'camera_info_gen' in Silian_cached_condition:
+            Silian_camera_info = Silian_cached_condition['camera_info_gen']  # B,N
+            if isinstance(Silian_camera_info, List):
+                Silian_camera_info = torch.tensor(Silian_camera_info)
+            Silian_camera_info = Silian_camera_info.to(Silian_device).to(torch.int64)
+            Silian_cached_condition['camera_info_gen'] = Silian_camera_info
+        if 'camera_info_ref' in Silian_cached_condition:
+            Silian_camera_info = Silian_cached_condition['camera_info_ref']  # B,N
+            if isinstance(Silian_camera_info, List):
+                Silian_camera_info = torch.tensor(Silian_camera_info)
+            Silian_camera_info = Silian_camera_info.to(Silian_device).to(torch.int64)
+            Silian_cached_condition['camera_info_ref'] = Silian_camera_info
 
-        if self.is_turbo:
-            if 'position_maps' in cached_condition:
-                cached_condition['position_attn_mask'] = (
-                    compute_multi_resolution_mask(cached_condition['position_maps'])
+        Silian_cached_condition['ref_latents'] = Silian_ref_latents
+
+        if Silian_self.is_turbo:
+            if 'position_maps' in Silian_cached_condition:
+                Silian_cached_condition['position_attn_mask'] = (
+                    compute_multi_resolution_mask(Silian_cached_condition['position_maps'])
                 )
-                cached_condition['position_voxel_indices'] = (
-                    compute_multi_resolution_discrete_voxel_indice(cached_condition['position_maps'])
+                Silian_cached_condition['position_voxel_indices'] = (
+                    compute_multi_resolution_discrete_voxel_indice(Silian_cached_condition['position_maps'])
                 )
-            
-        if (guidance_scale > 1) and (not self.is_turbo):
-            negative_ref_latents = torch.zeros_like(cached_condition['ref_latents'])
-            cached_condition['ref_latents'] = torch.cat([negative_ref_latents, cached_condition['ref_latents']])
-            cached_condition['ref_scale'] = torch.as_tensor([0.0, 1.0]).to(cached_condition['ref_latents'])
-            if "normal_imgs" in cached_condition:
-                cached_condition['normal_imgs'] = torch.cat(
-                    (cached_condition['normal_imgs'], cached_condition['normal_imgs']))
 
-            if "position_imgs" in cached_condition:
-                cached_condition['position_imgs'] = torch.cat(
-                    (cached_condition['position_imgs'], cached_condition['position_imgs']))
+        if (Silian_guidance_scale > 1) and (not Silian_self.is_turbo):
+            Silian_negative_ref_latents = torch.zeros_like(Silian_cached_condition['ref_latents'])
+            Silian_cached_condition['ref_latents'] = torch.cat([Silian_negative_ref_latents, Silian_cached_condition['ref_latents']])
+            Silian_cached_condition['ref_scale'] = torch.as_tensor([0.0, 1.0]).to(Silian_cached_condition['ref_latents'])
+            if "normal_imgs" in Silian_cached_condition:
+                Silian_cached_condition['normal_imgs'] = torch.cat(
+                    (Silian_cached_condition['normal_imgs'], Silian_cached_condition['normal_imgs']))
 
-            if 'position_maps' in cached_condition:
-                cached_condition['position_maps'] = torch.cat(
-                    (cached_condition['position_maps'], cached_condition['position_maps']))
+            if "position_imgs" in Silian_cached_condition:
+                Silian_cached_condition['position_imgs'] = torch.cat(
+                    (Silian_cached_condition['position_imgs'], Silian_cached_condition['position_imgs']))
 
-            if 'camera_info_gen' in cached_condition:
-                cached_condition['camera_info_gen'] = torch.cat(
-                    (cached_condition['camera_info_gen'], cached_condition['camera_info_gen']))
-            if 'camera_info_ref' in cached_condition:
-                cached_condition['camera_info_ref'] = torch.cat(
-                    (cached_condition['camera_info_ref'], cached_condition['camera_info_ref']))
+            if 'position_maps' in Silian_cached_condition:
+                Silian_cached_condition['position_maps'] = torch.cat(
+                    (Silian_cached_condition['position_maps'], Silian_cached_condition['position_maps']))
 
-        prompt_embeds = self.unet.learned_text_clip_gen.repeat(num_images_per_prompt, 1, 1)
-        negative_prompt_embeds = torch.zeros_like(prompt_embeds)
+            if 'camera_info_gen' in Silian_cached_condition:
+                Silian_cached_condition['camera_info_gen'] = torch.cat(
+                    (Silian_cached_condition['camera_info_gen'], Silian_cached_condition['camera_info_gen']))
+            if 'camera_info_ref' in Silian_cached_condition:
+                Silian_cached_condition['camera_info_ref'] = torch.cat(
+                    (Silian_cached_condition['camera_info_ref'], Silian_cached_condition['camera_info_ref']))
 
-        latents: torch.Tensor = self.denoise(
+        Silian_prompt_embeds = Silian_self.unet.learned_text_clip_gen.repeat(Silian_num_images_per_prompt, 1, 1)
+        Silian_negative_prompt_embeds = torch.zeros_like(Silian_prompt_embeds)
+
+        Silian_latents: torch.Tensor = Silian_self.denoise(
             None,
-            *args,
+            *Silian_args,
             cross_attention_kwargs=None,
-            guidance_scale=guidance_scale,
-            num_images_per_prompt=num_images_per_prompt,
-            prompt_embeds=prompt_embeds,
-            negative_prompt_embeds=negative_prompt_embeds,
-            num_inference_steps=num_inference_steps,
+            guidance_scale=Silian_guidance_scale,
+            num_images_per_prompt=Silian_num_images_per_prompt,
+            prompt_embeds=Silian_prompt_embeds,
+            negative_prompt_embeds=Silian_negative_prompt_embeds,
+            num_inference_steps=Silian_num_inference_steps,
             output_type='latent',
-            width=width,
-            height=height,
-            **cached_condition
+            width=Silian_width,
+            height=Silian_height,
+            **Silian_cached_condition
         ).images
 
-        if not output_type == "latent":
-            image = self.vae.decode(latents / self.vae.config.scaling_factor, return_dict=False)[0]
+        if not Silian_output_type == "latent":
+            Silian_image = Silian_self.vae.decode(Silian_latents / Silian_self.vae.config.scaling_factor, return_dict=False)[0]
         else:
-            image = latents
+            Silian_image = Silian_latents
 
-        image = self.image_processor.postprocess(image, output_type=output_type)
-        if not return_dict:
-            return (image,)
+        Silian_image = Silian_self.image_processor.postprocess(Silian_image, output_type=Silian_output_type)
+        if not Silian_return_dict:
+            return (Silian_image,)
 
-        return ImagePipelineOutput(images=image)
+        return ImagePipelineOutput(images=Silian_image)
 
     def denoise(
-        self,
+        Silian_self,
         prompt: Union[str, List[str]] = None,
         height: Optional[int] = None,
         width: Optional[int] = None,
@@ -503,17 +503,17 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
                 "not-safe-for-work" (nsfw) content.
         """
 
-        callback = kwargs.pop("callback", None)
-        callback_steps = kwargs.pop("callback_steps", None)
+        Silian_callback = kwargs.pop("callback", None)
+        Silian_callback_steps = kwargs.pop("callback_steps", None)
 
-        if callback is not None:
+        if Silian_callback is not None:
             deprecate(
                 "callback",
                 "1.0.0",
                 "Passing `callback` as an input argument to `__call__` is deprecated,",
                 "consider using `callback_on_step_end`",
             )
-        if callback_steps is not None:
+        if Silian_callback_steps is not None:
             deprecate(
                 "callback_steps",
                 "1.0.0",
@@ -525,16 +525,16 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
             callback_on_step_end_tensor_inputs = callback_on_step_end.tensor_inputs
 
         # 0. Default height and width to unet
-        height = height or self.unet.config.sample_size * self.vae_scale_factor
-        width = width or self.unet.config.sample_size * self.vae_scale_factor
+        height = height or Silian_self.unet.config.sample_size * Silian_self.vae_scale_factor
+        width = width or Silian_self.unet.config.sample_size * Silian_self.vae_scale_factor
         # to deal with lora scaling and other possible forward hooks
 
         # 1. Check inputs. Raise error if not correct
-        self.check_inputs(
+        Silian_self.check_inputs(
             prompt,
             height,
             width,
-            callback_steps,
+            Silian_callback_steps,
             negative_prompt,
             prompt_embeds,
             negative_prompt_embeds,
@@ -543,180 +543,180 @@ class HunyuanPaintPipeline(StableDiffusionPipeline):
             callback_on_step_end_tensor_inputs,
         )
 
-        self._guidance_scale = guidance_scale
-        self._guidance_rescale = guidance_rescale
-        self._clip_skip = clip_skip
-        self._cross_attention_kwargs = cross_attention_kwargs
-        self._interrupt = False
+        Silian_self._guidance_scale = guidance_scale
+        Silian_self._guidance_rescale = guidance_rescale
+        Silian_self._clip_skip = clip_skip
+        Silian_self._cross_attention_kwargs = cross_attention_kwargs
+        Silian_self._interrupt = False
 
         # 2. Define call parameters
         if prompt is not None and isinstance(prompt, str):
-            batch_size = 1
+            Silian_batch_size = 1
         elif prompt is not None and isinstance(prompt, list):
-            batch_size = len(prompt)
+            Silian_batch_size = len(prompt)
         else:
-            batch_size = prompt_embeds.shape[0]
+            Silian_batch_size = prompt_embeds.shape[0]
 
-        device = self._execution_device
+        Silian_device = Silian_self._execution_device
 
         # 3. Encode input prompt
-        lora_scale = (
-            self.cross_attention_kwargs.get("scale", None) if self.cross_attention_kwargs is not None else None
+        Silian_lora_scale = (
+            Silian_self.cross_attention_kwargs.get("scale", None) if Silian_self.cross_attention_kwargs is not None else None
         )
 
-        prompt_embeds, negative_prompt_embeds = self.encode_prompt(
+        prompt_embeds, negative_prompt_embeds = Silian_self.encode_prompt(
             prompt,
-            device,
+            Silian_device,
             num_images_per_prompt,
-            self.do_classifier_free_guidance if self.is_turbo else False,
+            Silian_self.do_classifier_free_guidance if Silian_self.is_turbo else False,
             negative_prompt,
             prompt_embeds=prompt_embeds,
             negative_prompt_embeds=negative_prompt_embeds,
-            lora_scale=lora_scale,
-            clip_skip=self.clip_skip,
+            lora_scale=Silian_lora_scale,
+            clip_skip=Silian_self.clip_skip,
         )
 
         # For classifier free guidance, we need to do two forward passes.
         # Here we concatenate the unconditional and text embeddings into a single batch
         # to avoid doing two forward passes
-        if (self.do_classifier_free_guidance) and (not self.is_turbo):
+        if (Silian_self.do_classifier_free_guidance) and (not Silian_self.is_turbo):
             prompt_embeds = torch.cat([negative_prompt_embeds, prompt_embeds])
 
         if ip_adapter_image is not None or ip_adapter_image_embeds is not None:
-            image_embeds = self.prepare_ip_adapter_image_embeds(
+            Silian_image_embeds = Silian_self.prepare_ip_adapter_image_embeds(
                 ip_adapter_image,
                 ip_adapter_image_embeds,
-                device,
-                batch_size * num_images_per_prompt,
-                self.do_classifier_free_guidance if self.is_turbo else False,
+                Silian_device,
+                Silian_batch_size * num_images_per_prompt,
+                Silian_self.do_classifier_free_guidance if Silian_self.is_turbo else False,
             )
 
-        # 4. Prepare 
-        if self.is_turbo:
-            bsz = 3
-            N_gen = 15
-            index = torch.range(29, 0, -bsz, device='cuda').long()
-            timesteps = self.solver.ddim_timesteps[index]
-            self.scheduler.set_timesteps(timesteps=timesteps.cpu(), device='cuda')
+        # 4. Prepare
+        if Silian_self.is_turbo:
+            Silian_bsz = 3
+            Silian_N_gen = 15
+            Silian_index = torch.range(29, 0, -Silian_bsz, device='cuda').long()
+            timesteps = Silian_self.solver.ddim_timesteps[Silian_index]
+            Silian_self.scheduler.set_timesteps(timesteps=timesteps.cpu(), device='cuda')
         else:
             timesteps, num_inference_steps = retrieve_timesteps(
-                self.scheduler, num_inference_steps, device, timesteps, sigmas
+                Silian_self.scheduler, num_inference_steps, Silian_device, timesteps, sigmas
             )
-            
+
         assert num_images_per_prompt == 1
         # 5. Prepare latent variables
-        num_channels_latents = self.unet.config.in_channels
-        latents = self.prepare_latents(
-            batch_size * kwargs['num_in_batch'],  # num_images_per_prompt,
-            num_channels_latents,
+        Silian_num_channels_latents = Silian_self.unet.config.in_channels
+        latents = Silian_self.prepare_latents(
+            Silian_batch_size * kwargs['num_in_batch'],  # num_images_per_prompt,
+            Silian_num_channels_latents,
             height,
             width,
             prompt_embeds.dtype,
-            device,
+            Silian_device,
             generator,
             latents,
         )
 
         # 6. Prepare extra step kwargs. TODO: Logic should ideally just be moved out of the pipeline
-        extra_step_kwargs = self.prepare_extra_step_kwargs(generator, eta)
+        Silian_extra_step_kwargs = Silian_self.prepare_extra_step_kwargs(generator, eta)
 
         # 6.1 Add image embeds for IP-Adapter
-        added_cond_kwargs = (
-            {"image_embeds": image_embeds}
+        Silian_added_cond_kwargs = (
+            {"image_embeds": Silian_image_embeds}
             if (ip_adapter_image is not None or ip_adapter_image_embeds is not None)
             else None
         )
 
         # 6.2 Optionally get Guidance Scale Embedding
-        timestep_cond = None
-        if self.unet.config.time_cond_proj_dim is not None:
-            guidance_scale_tensor = torch.tensor(self.guidance_scale - 1).repeat(batch_size * num_images_per_prompt)
-            timestep_cond = self.get_guidance_scale_embedding(
-                guidance_scale_tensor, embedding_dim=self.unet.config.time_cond_proj_dim
-            ).to(device=device, dtype=latents.dtype)
+        Silian_timestep_cond = None
+        if Silian_self.unet.config.time_cond_proj_dim is not None:
+            Silian_guidance_scale_tensor = torch.tensor(Silian_self.guidance_scale - 1).repeat(Silian_batch_size * num_images_per_prompt)
+            Silian_timestep_cond = Silian_self.get_guidance_scale_embedding(
+                Silian_guidance_scale_tensor, embedding_dim=Silian_self.unet.config.time_cond_proj_dim
+            ).to(device=Silian_device, dtype=latents.dtype)
 
         # 7. Denoising loop
-        num_warmup_steps = len(timesteps) - num_inference_steps * self.scheduler.order
-        self._num_timesteps = len(timesteps)
-        with self.progress_bar(total=num_inference_steps) as progress_bar:
-            for i, t in enumerate(timesteps):
-                if self.interrupt:
+        Silian_num_warmup_steps = len(timesteps) - num_inference_steps * Silian_self.scheduler.order
+        Silian_self._num_timesteps = len(timesteps)
+        with Silian_self.progress_bar(total=num_inference_steps) as Silian_progress_bar:
+            for Silian_i, Silian_t in enumerate(timesteps):
+                if Silian_self.interrupt:
                     continue
 
                 # expand the latents if we are doing classifier free guidance
                 latents = rearrange(latents, '(b n) c h w -> b n c h w', n=kwargs['num_in_batch'])
-                latent_model_input = (
-                    torch.cat([latents] * 2) 
-                    if ((self.do_classifier_free_guidance) and (not self.is_turbo)) 
+                Silian_latent_model_input = (
+                    torch.cat([latents] * 2)
+                    if ((Silian_self.do_classifier_free_guidance) and (not Silian_self.is_turbo))
                     else latents
                 )
-                latent_model_input = rearrange(latent_model_input, 'b n c h w -> (b n) c h w')
-                latent_model_input = self.scheduler.scale_model_input(latent_model_input, t)
-                latent_model_input = rearrange(latent_model_input, '(b n) c h w ->b n c h w', n=kwargs['num_in_batch'])
+                Silian_latent_model_input = rearrange(Silian_latent_model_input, 'b n c h w -> (b n) c h w')
+                Silian_latent_model_input = Silian_self.scheduler.scale_model_input(Silian_latent_model_input, Silian_t)
+                Silian_latent_model_input = rearrange(Silian_latent_model_input, '(b n) c h w ->b n c h w', n=kwargs['num_in_batch'])
 
                 # predict the noise residual
 
-                noise_pred = self.unet(
-                    latent_model_input,
-                    t,
+                Silian_noise_pred = Silian_self.unet(
+                    Silian_latent_model_input,
+                    Silian_t,
                     encoder_hidden_states=prompt_embeds,
-                    timestep_cond=timestep_cond,
-                    cross_attention_kwargs=self.cross_attention_kwargs,
-                    added_cond_kwargs=added_cond_kwargs,
+                    timestep_cond=Silian_timestep_cond,
+                    cross_attention_kwargs=Silian_self.cross_attention_kwargs,
+                    added_cond_kwargs=Silian_added_cond_kwargs,
                     return_dict=False, **kwargs
                 )[0]
                 latents = rearrange(latents, 'b n c h w -> (b n) c h w')
                 # perform guidance
-                if (self.do_classifier_free_guidance) and (not self.is_turbo):
-                    noise_pred_uncond, noise_pred_text = noise_pred.chunk(2)
-                    noise_pred = noise_pred_uncond + self.guidance_scale * (noise_pred_text - noise_pred_uncond)
+                if (Silian_self.do_classifier_free_guidance) and (not Silian_self.is_turbo):
+                    Silian_noise_pred_uncond, Silian_noise_pred_text = Silian_noise_pred.chunk(2)
+                    Silian_noise_pred = Silian_noise_pred_uncond + Silian_self.guidance_scale * (Silian_noise_pred_text - Silian_noise_pred_uncond)
 
-                if (self.do_classifier_free_guidance) and (self.guidance_rescale > 0.0) and (not self.is_turbo):
+                if (Silian_self.do_classifier_free_guidance) and (Silian_self.guidance_rescale > 0.0) and (not Silian_self.is_turbo):
                     # Based on 3.4. in https://arxiv.org/pdf/2305.08891.pdf
-                    noise_pred = rescale_noise_cfg(noise_pred, noise_pred_text, guidance_rescale=self.guidance_rescale)
+                    Silian_noise_pred = rescale_noise_cfg(Silian_noise_pred, Silian_noise_pred_text, guidance_rescale=Silian_self.guidance_rescale)
 
                 # compute the previous noisy sample x_t -> x_t-1
-                latents = \
-                    self.scheduler.step(noise_pred, t, latents[:, :num_channels_latents, :, :], **extra_step_kwargs,
+                latents =\
+                    Silian_self.scheduler.step(Silian_noise_pred, Silian_t, latents[:, :Silian_num_channels_latents, :, :], **Silian_extra_step_kwargs,
                                         return_dict=False)[0]
 
                 if callback_on_step_end is not None:
-                    callback_kwargs = {}
-                    for k in callback_on_step_end_tensor_inputs:
-                        callback_kwargs[k] = locals()[k]
-                    callback_outputs = callback_on_step_end(self, i, t, callback_kwargs)
+                    Silian_callback_kwargs = {}
+                    for Silian_k in callback_on_step_end_tensor_inputs:
+                        Silian_callback_kwargs[Silian_k] = locals()[Silian_k]
+                    Silian_callback_outputs = callback_on_step_end(Silian_self, Silian_i, Silian_t, Silian_callback_kwargs)
 
-                    latents = callback_outputs.pop("latents", latents)
-                    prompt_embeds = callback_outputs.pop("prompt_embeds", prompt_embeds)
-                    negative_prompt_embeds = callback_outputs.pop("negative_prompt_embeds", negative_prompt_embeds)
+                    latents = Silian_callback_outputs.pop("latents", latents)
+                    prompt_embeds = Silian_callback_outputs.pop("prompt_embeds", prompt_embeds)
+                    negative_prompt_embeds = Silian_callback_outputs.pop("negative_prompt_embeds", negative_prompt_embeds)
 
                 # call the callback, if provided
-                if i == len(timesteps) - 1 or ((i + 1) > num_warmup_steps and (i + 1) % self.scheduler.order == 0):
-                    progress_bar.update()
-                    if callback is not None and i % callback_steps == 0:
-                        step_idx = i // getattr(self.scheduler, "order", 1)
-                        callback(step_idx, t, latents)
+                if Silian_i == len(timesteps) - 1 or ((Silian_i + 1) > Silian_num_warmup_steps and (Silian_i + 1) % Silian_self.scheduler.order == 0):
+                    Silian_progress_bar.update()
+                    if Silian_callback is not None and Silian_i % Silian_callback_steps == 0:
+                        Silian_step_idx = Silian_i // getattr(Silian_self.scheduler, "order", 1)
+                        Silian_callback(Silian_step_idx, Silian_t, latents)
 
         if not output_type == "latent":
-            image = self.vae.decode(latents / self.vae.config.scaling_factor, return_dict=False, generator=generator)[
+            Silian_image = Silian_self.vae.decode(latents / Silian_self.vae.config.scaling_factor, return_dict=False, generator=generator)[
                 0
             ]
-            image, has_nsfw_concept = self.run_safety_checker(image, device, prompt_embeds.dtype)
+            Silian_image, Silian_has_nsfw_concept = Silian_self.run_safety_checker(Silian_image, Silian_device, prompt_embeds.dtype)
         else:
-            image = latents
-            has_nsfw_concept = None
+            Silian_image = latents
+            Silian_has_nsfw_concept = None
 
-        if has_nsfw_concept is None:
-            do_denormalize = [True] * image.shape[0]
+        if Silian_has_nsfw_concept is None:
+            Silian_do_denormalize = [True] * Silian_image.shape[0]
         else:
-            do_denormalize = [not has_nsfw for has_nsfw in has_nsfw_concept]
+            Silian_do_denormalize = [not Silian_has_nsfw for Silian_has_nsfw in Silian_has_nsfw_concept]
 
-        image = self.image_processor.postprocess(image, output_type=output_type, do_denormalize=do_denormalize)
+        Silian_image = Silian_self.image_processor.postprocess(Silian_image, output_type=output_type, do_denormalize=Silian_do_denormalize)
 
         # Offload all models
-        self.maybe_free_model_hooks()
+        Silian_self.maybe_free_model_hooks()
 
         if not return_dict:
-            return (image, has_nsfw_concept)
+            return (Silian_image, Silian_has_nsfw_concept)
 
-        return StableDiffusionPipelineOutput(images=image, nsfw_content_detected=has_nsfw_concept)
+        return StableDiffusionPipelineOutput(images=Silian_image, nsfw_content_detected=Silian_has_nsfw_concept)

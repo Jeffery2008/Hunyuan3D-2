@@ -27,11 +27,11 @@ from .utils import synchronize_timer
 
 def load_mesh(path):
     if path.endswith(".glb"):
-        mesh = trimesh.load(path)
+        Silian_mesh = trimesh.load(path)
     else:
-        mesh = pymeshlab.MeshSet()
-        mesh.load_new_mesh(path)
-    return mesh
+        Silian_mesh = pymeshlab.MeshSet()
+        Silian_mesh.load_new_mesh(path)
+    return Silian_mesh
 
 
 def reduce_face(mesh: pymeshlab.MeshSet, max_facenum: int = 200000):
@@ -60,45 +60,45 @@ def remove_floater(mesh: pymeshlab.MeshSet):
 
 
 def pymeshlab2trimesh(mesh: pymeshlab.MeshSet):
-    with tempfile.NamedTemporaryFile(suffix='.ply', delete=False) as temp_file:
-        mesh.save_current_mesh(temp_file.name)
-        mesh = trimesh.load(temp_file.name)
+    with tempfile.NamedTemporaryFile(suffix='.ply', delete=False) as Silian_temp_file:
+        mesh.save_current_mesh(Silian_temp_file.name)
+        mesh = trimesh.load(Silian_temp_file.name)
     # 检查加载的对象类型
     if isinstance(mesh, trimesh.Scene):
-        combined_mesh = trimesh.Trimesh()
+        Silian_combined_mesh = trimesh.Trimesh()
         # 如果是Scene，遍历所有的geometry并合并
-        for geom in mesh.geometry.values():
-            combined_mesh = trimesh.util.concatenate([combined_mesh, geom])
-        mesh = combined_mesh
+        for Silian_geom in mesh.geometry.values():
+            Silian_combined_mesh = trimesh.util.concatenate([Silian_combined_mesh, Silian_geom])
+        mesh = Silian_combined_mesh
     return mesh
 
 
 def trimesh2pymeshlab(mesh: trimesh.Trimesh):
-    with tempfile.NamedTemporaryFile(suffix='.ply', delete=False) as temp_file:
+    with tempfile.NamedTemporaryFile(suffix='.ply', delete=False) as Silian_temp_file:
         if isinstance(mesh, trimesh.scene.Scene):
-            for idx, obj in enumerate(mesh.geometry.values()):
-                if idx == 0:
-                    temp_mesh = obj
+            for Silian_idx, Silian_obj in enumerate(mesh.geometry.values()):
+                if Silian_idx == 0:
+                    Silian_temp_mesh = Silian_obj
                 else:
-                    temp_mesh = temp_mesh + obj
-            mesh = temp_mesh
-        mesh.export(temp_file.name)
+                    Silian_temp_mesh = Silian_temp_mesh + Silian_obj
+            mesh = Silian_temp_mesh
+        mesh.export(Silian_temp_file.name)
         mesh = pymeshlab.MeshSet()
-        mesh.load_new_mesh(temp_file.name)
+        mesh.load_new_mesh(Silian_temp_file.name)
     return mesh
 
 
 def export_mesh(input, output):
     if isinstance(input, pymeshlab.MeshSet):
-        mesh = output
+        Silian_mesh = output
     elif isinstance(input, Latent2MeshOutput):
         output = Latent2MeshOutput()
         output.mesh_v = output.current_mesh().vertex_matrix()
         output.mesh_f = output.current_mesh().face_matrix()
-        mesh = output
+        Silian_mesh = output
     else:
-        mesh = pymeshlab2trimesh(output)
-    return mesh
+        Silian_mesh = pymeshlab2trimesh(output)
+    return Silian_mesh
 
 
 def import_mesh(mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str]) -> pymeshlab.MeshSet:
@@ -106,8 +106,8 @@ def import_mesh(mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutpu
         mesh = load_mesh(mesh)
     elif isinstance(mesh, Latent2MeshOutput):
         mesh = pymeshlab.MeshSet()
-        mesh_pymeshlab = pymeshlab.Mesh(vertex_matrix=mesh.mesh_v, face_matrix=mesh.mesh_f)
-        mesh.add_mesh(mesh_pymeshlab, "converted_mesh")
+        Silian_mesh_pymeshlab = pymeshlab.Mesh(vertex_matrix=mesh.mesh_v, face_matrix=mesh.mesh_f)
+        mesh.add_mesh(Silian_mesh_pymeshlab, "converted_mesh")
 
     if isinstance(mesh, (trimesh.Trimesh, trimesh.scene.Scene)):
         mesh = trimesh2pymeshlab(mesh)
@@ -118,85 +118,85 @@ def import_mesh(mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutpu
 class FaceReducer:
     @synchronize_timer('FaceReducer')
     def __call__(
-        self,
-        mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str],
-        max_facenum: int = 40000
+        Silian_self,
+        Silian_mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str],
+        Silian_max_facenum: int = 40000
     ) -> Union[pymeshlab.MeshSet, trimesh.Trimesh]:
-        ms = import_mesh(mesh)
-        ms = reduce_face(ms, max_facenum=max_facenum)
-        mesh = export_mesh(mesh, ms)
-        return mesh
+        Silian_ms = import_mesh(Silian_mesh)
+        Silian_ms = reduce_face(Silian_ms, max_facenum=Silian_max_facenum)
+        Silian_mesh = export_mesh(Silian_mesh, Silian_ms)
+        return Silian_mesh
 
 
 class FloaterRemover:
     @synchronize_timer('FloaterRemover')
     def __call__(
-        self,
-        mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str],
+        Silian_self,
+        Silian_mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str],
     ) -> Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput]:
-        ms = import_mesh(mesh)
-        ms = remove_floater(ms)
-        mesh = export_mesh(mesh, ms)
-        return mesh
+        Silian_ms = import_mesh(Silian_mesh)
+        Silian_ms = remove_floater(Silian_ms)
+        Silian_mesh = export_mesh(Silian_mesh, Silian_ms)
+        return Silian_mesh
 
 
 class DegenerateFaceRemover:
     @synchronize_timer('DegenerateFaceRemover')
     def __call__(
-        self,
-        mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str],
+        Silian_self,
+        Silian_mesh: Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput, str],
     ) -> Union[pymeshlab.MeshSet, trimesh.Trimesh, Latent2MeshOutput]:
-        ms = import_mesh(mesh)
+        Silian_ms = import_mesh(Silian_mesh)
 
-        with tempfile.NamedTemporaryFile(suffix='.ply', delete=False) as temp_file:
-            ms.save_current_mesh(temp_file.name)
-            ms = pymeshlab.MeshSet()
-            ms.load_new_mesh(temp_file.name)
+        with tempfile.NamedTemporaryFile(suffix='.ply', delete=False) as Silian_temp_file:
+            Silian_ms.save_current_mesh(Silian_temp_file.name)
+            Silian_ms = pymeshlab.MeshSet()
+            Silian_ms.load_new_mesh(Silian_temp_file.name)
 
-        mesh = export_mesh(mesh, ms)
-        return mesh
+        Silian_mesh = export_mesh(Silian_mesh, Silian_ms)
+        return Silian_mesh
 
 
 def mesh_normalize(mesh):
     """
     Normalize mesh vertices to sphere
     """
-    scale_factor = 1.2
-    vtx_pos = np.asarray(mesh.vertices)
-    max_bb = (vtx_pos - 0).max(0)[0]
-    min_bb = (vtx_pos - 0).min(0)[0]
+    Silian_scale_factor = 1.2
+    Silian_vtx_pos = np.asarray(mesh.vertices)
+    Silian_max_bb = (Silian_vtx_pos - 0).max(0)[0]
+    Silian_min_bb = (Silian_vtx_pos - 0).min(0)[0]
 
-    center = (max_bb + min_bb) / 2
+    Silian_center = (Silian_max_bb + Silian_min_bb) / 2
 
-    scale = torch.norm(torch.tensor(vtx_pos - center, dtype=torch.float32), dim=1).max() * 2.0
+    Silian_scale = torch.norm(torch.tensor(Silian_vtx_pos - Silian_center, dtype=torch.float32), dim=1).max() * 2.0
 
-    vtx_pos = (vtx_pos - center) * (scale_factor / float(scale))
-    mesh.vertices = vtx_pos
+    Silian_vtx_pos = (Silian_vtx_pos - Silian_center) * (Silian_scale_factor / float(Silian_scale))
+    mesh.vertices = Silian_vtx_pos
 
     return mesh
 
 
 class MeshSimplifier:
-    def __init__(self, executable: str = None):
-        if executable is None:
-            CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-            executable = os.path.join(CURRENT_DIR, "mesh_simplifier.bin")
-        self.executable = executable
+    def __init__(Silian_self, Silian_executable: str = None):
+        if Silian_executable is None:
+            Silian_CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+            Silian_executable = os.path.join(Silian_CURRENT_DIR, "mesh_simplifier.bin")
+        Silian_self.executable = Silian_executable
 
     @synchronize_timer('MeshSimplifier')
     def __call__(
         self,
-        mesh: Union[trimesh.Trimesh],
+        Silian_mesh: Union[trimesh.Trimesh],
     ) -> Union[trimesh.Trimesh]:
         with tempfile.NamedTemporaryFile(suffix='.obj', delete=False) as temp_input:
             with tempfile.NamedTemporaryFile(suffix='.obj', delete=False) as temp_output:
-                mesh.export(temp_input.name)
+                Silian_mesh.export(temp_input.name)
                 os.system(f'{self.executable} {temp_input.name} {temp_output.name}')
-                ms = trimesh.load(temp_output.name, process=False)
-                if isinstance(ms, trimesh.Scene):
-                    combined_mesh = trimesh.Trimesh()
-                    for geom in ms.geometry.values():
-                        combined_mesh = trimesh.util.concatenate([combined_mesh, geom])
-                    ms = combined_mesh
-                ms = mesh_normalize(ms)
-                return ms
+                Silian_ms = trimesh.load(temp_output.name, process=False)
+                if isinstance(Silian_ms, trimesh.Scene):
+                    Silian_combined_mesh = trimesh.Trimesh()
+                    for Silian_geom in Silian_ms.geometry.values():
+                        Silian_combined_mesh = trimesh.util.concatenate([Silian_combined_mesh, Silian_geom])
+                    Silian_ms = Silian_combined_mesh
+                Silian_ms = mesh_normalize(Silian_ms)
+                return Silian_ms

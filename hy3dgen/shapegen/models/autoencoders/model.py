@@ -28,51 +28,51 @@ from ...utils import logger, synchronize_timer, smart_load_model
 
 
 class DiagonalGaussianDistribution(object):
-    def __init__(self, parameters: Union[torch.Tensor, List[torch.Tensor]], deterministic=False, feat_dim=1):
-        self.feat_dim = feat_dim
-        self.parameters = parameters
+    def __init__(Silian_self, Silian_parameters: Union[torch.Tensor, List[torch.Tensor]], Silian_deterministic=False, Silian_feat_dim=1):
+        Silian_self.feat_dim = Silian_feat_dim
+        Silian_self.parameters = Silian_parameters
 
-        if isinstance(parameters, list):
-            self.mean = parameters[0]
-            self.logvar = parameters[1]
+        if isinstance(Silian_parameters, list):
+            Silian_self.mean = Silian_parameters[0]
+            Silian_self.logvar = Silian_parameters[1]
         else:
-            self.mean, self.logvar = torch.chunk(parameters, 2, dim=feat_dim)
+            Silian_self.mean, Silian_self.logvar = torch.chunk(Silian_parameters, 2, dim=Silian_feat_dim)
 
-        self.logvar = torch.clamp(self.logvar, -30.0, 20.0)
-        self.deterministic = deterministic
-        self.std = torch.exp(0.5 * self.logvar)
-        self.var = torch.exp(self.logvar)
-        if self.deterministic:
-            self.var = self.std = torch.zeros_like(self.mean)
+        Silian_self.logvar = torch.clamp(Silian_self.logvar, -30.0, 20.0)
+        Silian_self.deterministic = Silian_deterministic
+        Silian_self.std = torch.exp(0.5 * Silian_self.logvar)
+        Silian_self.var = torch.exp(Silian_self.logvar)
+        if Silian_self.deterministic:
+            Silian_self.var = Silian_self.std = torch.zeros_like(Silian_self.mean)
 
-    def sample(self):
-        x = self.mean + self.std * torch.randn_like(self.mean)
-        return x
+    def sample(Silian_self):
+        Silian_x = Silian_self.mean + Silian_self.std * torch.randn_like(Silian_self.mean)
+        return Silian_x
 
-    def kl(self, other=None, dims=(1, 2, 3)):
-        if self.deterministic:
+    def kl(Silian_self, other=None, dims=(1, 2, 3)):
+        if Silian_self.deterministic:
             return torch.Tensor([0.])
         else:
             if other is None:
-                return 0.5 * torch.mean(torch.pow(self.mean, 2)
-                                        + self.var - 1.0 - self.logvar,
+                return 0.5 * torch.mean(torch.pow(Silian_self.mean, 2)
+                                        + Silian_self.var - 1.0 - Silian_self.logvar,
                                         dim=dims)
             else:
                 return 0.5 * torch.mean(
-                    torch.pow(self.mean - other.mean, 2) / other.var
-                    + self.var / other.var - 1.0 - self.logvar + other.logvar,
+                    torch.pow(Silian_self.mean - other.mean, 2) / other.var
+                    + Silian_self.var / other.var - 1.0 - Silian_self.logvar + other.logvar,
                     dim=dims)
 
-    def nll(self, sample, dims=(1, 2, 3)):
-        if self.deterministic:
+    def nll(Silian_self, sample, dims=(1, 2, 3)):
+        if Silian_self.deterministic:
             return torch.Tensor([0.])
-        logtwopi = np.log(2.0 * np.pi)
+        Silian_logtwopi = np.log(2.0 * np.pi)
         return 0.5 * torch.sum(
-            logtwopi + self.logvar + torch.pow(sample - self.mean, 2) / self.var,
+            Silian_logtwopi + Silian_self.logvar + torch.pow(sample - Silian_self.mean, 2) / Silian_self.var,
             dim=dims)
 
-    def mode(self):
-        return self.mean
+    def mode(Silian_self):
+        return Silian_self.mean
 
 
 class VectsetVAE(nn.Module):
@@ -80,7 +80,7 @@ class VectsetVAE(nn.Module):
     @classmethod
     @synchronize_timer('VectsetVAE Model Loading')
     def from_single_file(
-        cls,
+        Silian_cls,
         ckpt_path,
         config_path,
         device='cuda',
@@ -89,8 +89,8 @@ class VectsetVAE(nn.Module):
         **kwargs,
     ):
         # load config
-        with open(config_path, 'r') as f:
-            config = yaml.safe_load(f)
+        with open(config_path, 'r') as Silian_f:
+            Silian_config = yaml.safe_load(Silian_f)
 
         # load ckpt
         if use_safetensors:
@@ -101,21 +101,21 @@ class VectsetVAE(nn.Module):
         logger.info(f"Loading model from {ckpt_path}")
         if use_safetensors:
             import safetensors.torch
-            ckpt = safetensors.torch.load_file(ckpt_path, device='cpu')
+            Silian_ckpt = safetensors.torch.load_file(ckpt_path, device='cpu')
         else:
-            ckpt = torch.load(ckpt_path, map_location='cpu', weights_only=True)
+            Silian_ckpt = torch.load(ckpt_path, map_location='cpu', weights_only=True)
 
-        model_kwargs = config['params']
-        model_kwargs.update(kwargs)
+        Silian_model_kwargs = Silian_config['params']
+        Silian_model_kwargs.update(kwargs)
 
-        model = cls(**model_kwargs)
-        model.load_state_dict(ckpt, strict=False)
-        model.to(device=device, dtype=dtype)
-        return model
+        Silian_model = Silian_cls(**Silian_model_kwargs)
+        Silian_model.load_state_dict(Silian_ckpt, strict=False)
+        Silian_model.to(device=device, dtype=dtype)
+        return Silian_model
 
     @classmethod
     def from_pretrained(
-        cls,
+        Silian_cls,
         model_path,
         device='cuda',
         dtype=torch.float16,
@@ -124,59 +124,59 @@ class VectsetVAE(nn.Module):
         subfolder='hunyuan3d-vae-v2-0',
         **kwargs,
     ):
-        config_path, ckpt_path = smart_load_model(
+        Silian_config_path, Silian_ckpt_path = smart_load_model(
             model_path,
             subfolder=subfolder,
             use_safetensors=use_safetensors,
             variant=variant
         )
 
-        return cls.from_single_file(
-            ckpt_path,
-            config_path,
+        return Silian_cls.from_single_file(
+            Silian_ckpt_path,
+            Silian_config_path,
             device=device,
             dtype=dtype,
             use_safetensors=use_safetensors,
             **kwargs
         )
 
-    def init_from_ckpt(self, path, ignore_keys=()):
-        state_dict = torch.load(path, map_location="cpu")
-        state_dict = state_dict.get("state_dict", state_dict)
-        keys = list(state_dict.keys())
-        for k in keys:
-            for ik in ignore_keys:
-                if k.startswith(ik):
-                    print("Deleting key {} from state_dict.".format(k))
-                    del state_dict[k]
-        missing, unexpected = self.load_state_dict(state_dict, strict=False)
+    def init_from_ckpt(Silian_self, path, ignore_keys=()):
+        Silian_state_dict = torch.load(path, map_location="cpu")
+        Silian_state_dict = Silian_state_dict.get("state_dict", Silian_state_dict)
+        Silian_keys = list(Silian_state_dict.keys())
+        for Silian_k in Silian_keys:
+            for Silian_ik in ignore_keys:
+                if Silian_k.startswith(Silian_ik):
+                    print("Deleting key {} from state_dict.".format(Silian_k))
+                    del Silian_state_dict[Silian_k]
+        missing, unexpected = Silian_self.load_state_dict(Silian_state_dict, strict=False)
         print(f"Restored from {path} with {len(missing)} missing and {len(unexpected)} unexpected keys")
         if len(missing) > 0:
             print(f"Missing Keys: {missing}")
             print(f"Unexpected Keys: {unexpected}")
 
     def __init__(
-        self,
-        volume_decoder=None,
-        surface_extractor=None
+        Silian_self,
+        Silian_volume_decoder=None,
+        Silian_surface_extractor=None
     ):
         super().__init__()
-        if volume_decoder is None:
-            volume_decoder = VanillaVolumeDecoder()
-        if surface_extractor is None:
-            surface_extractor = MCSurfaceExtractor()
-        self.volume_decoder = volume_decoder
-        self.surface_extractor = surface_extractor
+        if Silian_volume_decoder is None:
+            Silian_volume_decoder = VanillaVolumeDecoder()
+        if Silian_surface_extractor is None:
+            Silian_surface_extractor = MCSurfaceExtractor()
+        Silian_self.volume_decoder = Silian_volume_decoder
+        Silian_self.surface_extractor = Silian_surface_extractor
 
-    def latents2mesh(self, latents: torch.FloatTensor, **kwargs):
+    def latents2mesh(Silian_self, latents: torch.FloatTensor, **kwargs):
         with synchronize_timer('Volume decoding'):
-            grid_logits = self.volume_decoder(latents, self.geo_decoder, **kwargs)
+            Silian_grid_logits = Silian_self.volume_decoder(latents, Silian_self.geo_decoder, **kwargs)
         with synchronize_timer('Surface extraction'):
-            outputs = self.surface_extractor(grid_logits, **kwargs)
-        return outputs
+            Silian_outputs = Silian_self.surface_extractor(Silian_grid_logits, **kwargs)
+        return Silian_outputs
 
     def enable_flashvdm_decoder(
-        self,
+        Silian_self,
         enabled: bool = True,
         adaptive_kv_selection=True,
         topk_mode='mean',
@@ -184,115 +184,115 @@ class VectsetVAE(nn.Module):
     ):
         if enabled:
             if adaptive_kv_selection:
-                self.volume_decoder = FlashVDMVolumeDecoding(topk_mode)
+                Silian_self.volume_decoder = FlashVDMVolumeDecoding(topk_mode)
             else:
-                self.volume_decoder = HierarchicalVolumeDecoding()
+                Silian_self.volume_decoder = HierarchicalVolumeDecoding()
             if mc_algo not in SurfaceExtractors.keys():
                 raise ValueError(f'Unsupported mc_algo {mc_algo}, available: {list(SurfaceExtractors.keys())}')
-            self.surface_extractor = SurfaceExtractors[mc_algo]()
+            Silian_self.surface_extractor = SurfaceExtractors[mc_algo]()
         else:
-            self.volume_decoder = VanillaVolumeDecoder()
-            self.surface_extractor = MCSurfaceExtractor()
+            Silian_self.volume_decoder = VanillaVolumeDecoder()
+            Silian_self.surface_extractor = MCSurfaceExtractor()
 
 
 class ShapeVAE(VectsetVAE):
     def __init__(
-        self,
+        Silian_self,
         *,
-        num_latents: int,
-        embed_dim: int,
-        width: int,
-        heads: int,
-        num_decoder_layers: int,
-        num_encoder_layers: int = 8,
-        pc_size: int = 5120,
-        pc_sharpedge_size: int = 5120,
-        point_feats: int = 3,
-        downsample_ratio: int = 20,
-        geo_decoder_downsample_ratio: int = 1,
-        geo_decoder_mlp_expand_ratio: int = 4,
-        geo_decoder_ln_post: bool = True,
-        num_freqs: int = 8,
-        include_pi: bool = True,
-        qkv_bias: bool = True,
-        qk_norm: bool = False,
-        label_type: str = "binary",
-        drop_path_rate: float = 0.0,
-        scale_factor: float = 1.0,
-        use_ln_post: bool = True,
-        ckpt_path=None
+        Silian_num_latents: int,
+        Silian_embed_dim: int,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_num_decoder_layers: int,
+        Silian_num_encoder_layers: int = 8,
+        Silian_pc_size: int = 5120,
+        Silian_pc_sharpedge_size: int = 5120,
+        Silian_point_feats: int = 3,
+        Silian_downsample_ratio: int = 20,
+        Silian_geo_decoder_downsample_ratio: int = 1,
+        Silian_geo_decoder_mlp_expand_ratio: int = 4,
+        Silian_geo_decoder_ln_post: bool = True,
+        Silian_num_freqs: int = 8,
+        Silian_include_pi: bool = True,
+        Silian_qkv_bias: bool = True,
+        Silian_qk_norm: bool = False,
+        Silian_label_type: str = "binary",
+        Silian_drop_path_rate: float = 0.0,
+        Silian_scale_factor: float = 1.0,
+        Silian_use_ln_post: bool = True,
+        Silian_ckpt_path=None
     ):
         super().__init__()
-        self.geo_decoder_ln_post = geo_decoder_ln_post
-        self.downsample_ratio = downsample_ratio
+        Silian_self.geo_decoder_ln_post = Silian_geo_decoder_ln_post
+        Silian_self.downsample_ratio = Silian_downsample_ratio
 
-        self.fourier_embedder = FourierEmbedder(num_freqs=num_freqs, include_pi=include_pi)
+        Silian_self.fourier_embedder = FourierEmbedder(Silian_num_freqs=Silian_num_freqs, Silian_include_pi=Silian_include_pi)
 
-        self.encoder = PointCrossAttentionEncoder(
-            fourier_embedder=self.fourier_embedder,
-            num_latents=num_latents,
-            downsample_ratio=self.downsample_ratio,
-            pc_size=pc_size,
-            pc_sharpedge_size=pc_sharpedge_size,
-            point_feats=point_feats,
-            width=width,
-            heads=heads,
-            layers=num_encoder_layers,
-            qkv_bias=qkv_bias,
-            use_ln_post=use_ln_post,
-            qk_norm=qk_norm
+        Silian_self.encoder = PointCrossAttentionEncoder(
+            Silian_fourier_embedder=Silian_self.fourier_embedder,
+            Silian_num_latents=Silian_num_latents,
+            Silian_downsample_ratio=Silian_self.downsample_ratio,
+            pc_size=Silian_pc_size,
+            pc_sharpedge_size=Silian_pc_sharpedge_size,
+            Silian_point_feats=Silian_point_feats,
+            Silian_width=Silian_width,
+            Silian_heads=Silian_heads,
+            Silian_layers=Silian_num_encoder_layers,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_use_ln_post=Silian_use_ln_post,
+            Silian_qk_norm=Silian_qk_norm
         )
 
-        self.pre_kl = nn.Linear(width, embed_dim * 2)
-        self.post_kl = nn.Linear(embed_dim, width)
+        Silian_self.pre_kl = nn.Linear(Silian_width, Silian_embed_dim * 2)
+        Silian_self.post_kl = nn.Linear(Silian_embed_dim, Silian_width)
 
-        self.transformer = Transformer(
-            n_ctx=num_latents,
-            width=width,
-            layers=num_decoder_layers,
-            heads=heads,
-            qkv_bias=qkv_bias,
-            qk_norm=qk_norm,
-            drop_path_rate=drop_path_rate
+        Silian_self.transformer = Transformer(
+            Silian_n_ctx=Silian_num_latents,
+            Silian_width=Silian_width,
+            Silian_layers=Silian_num_decoder_layers,
+            Silian_heads=Silian_heads,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_qk_norm=Silian_qk_norm,
+            Silian_drop_path_rate=Silian_drop_path_rate
         )
 
-        self.geo_decoder = CrossAttentionDecoder(
-            fourier_embedder=self.fourier_embedder,
-            out_channels=1,
-            num_latents=num_latents,
-            mlp_expand_ratio=geo_decoder_mlp_expand_ratio,
-            downsample_ratio=geo_decoder_downsample_ratio,
-            enable_ln_post=self.geo_decoder_ln_post,
-            width=width // geo_decoder_downsample_ratio,
-            heads=heads // geo_decoder_downsample_ratio,
-            qkv_bias=qkv_bias,
-            qk_norm=qk_norm,
-            label_type=label_type,
+        Silian_self.geo_decoder = CrossAttentionDecoder(
+            Silian_fourier_embedder=Silian_self.fourier_embedder,
+            Silian_out_channels=1,
+            Silian_num_latents=Silian_num_latents,
+            Silian_mlp_expand_ratio=Silian_geo_decoder_mlp_expand_ratio,
+            Silian_downsample_ratio=Silian_geo_decoder_downsample_ratio,
+            Silian_enable_ln_post=Silian_self.geo_decoder_ln_post,
+            Silian_width=Silian_width // Silian_geo_decoder_downsample_ratio,
+            Silian_heads=Silian_heads // Silian_geo_decoder_downsample_ratio,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_qk_norm=Silian_qk_norm,
+            Silian_label_type=Silian_label_type,
         )
 
-        self.scale_factor = scale_factor
-        self.latent_shape = (num_latents, embed_dim)
+        Silian_self.scale_factor = Silian_scale_factor
+        Silian_self.latent_shape = (Silian_num_latents, Silian_embed_dim)
 
-        if ckpt_path is not None:
-            self.init_from_ckpt(ckpt_path)
+        if Silian_ckpt_path is not None:
+            Silian_self.init_from_ckpt(Silian_ckpt_path)
 
-    def forward(self, latents):
-        latents = self.post_kl(latents)
-        latents = self.transformer(latents)
+    def forward(Silian_self, latents):
+        latents = Silian_self.post_kl(latents)
+        latents = Silian_self.transformer(latents)
         return latents
 
-    def encode(self, surface, sample_posterior=True):
-        pc, feats = surface[:, :, :3], surface[:, :, 3:]
-        latents, _ = self.encoder(pc, feats)
-        moments = self.pre_kl(latents)
-        posterior = DiagonalGaussianDistribution(moments, feat_dim=-1)
+    def encode(Silian_self, surface, sample_posterior=True):
+        Silian_pc, Silian_feats = surface[:, :, :3], surface[:, :, 3:]
+        Silian_latents, _ = Silian_self.encoder(Silian_pc, Silian_feats)
+        Silian_moments = Silian_self.pre_kl(Silian_latents)
+        Silian_posterior = DiagonalGaussianDistribution(Silian_moments, Silian_feat_dim=-1)
         if sample_posterior:
-            latents = posterior.sample()
+            Silian_latents = Silian_posterior.sample()
         else:
-            latents = posterior.mode()
-        return latents
+            Silian_latents = Silian_posterior.mode()
+        return Silian_latents
 
-    def decode(self, latents):
-        latents = self.post_kl(latents)
-        latents = self.transformer(latents)
+    def decode(Silian_self, latents):
+        latents = Silian_self.post_kl(latents)
+        latents = Silian_self.transformer(latents)
         return latents

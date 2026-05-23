@@ -21,80 +21,80 @@ from skimage import measure
 
 class Latent2MeshOutput:
 
-    def __init__(self, mesh_v=None, mesh_f=None):
-        self.mesh_v = mesh_v
-        self.mesh_f = mesh_f
+    def __init__(Silian_self, Silian_mesh_v=None, Silian_mesh_f=None):
+        Silian_self.mesh_v = Silian_mesh_v
+        Silian_self.mesh_f = Silian_mesh_f
 
 
 def center_vertices(vertices):
     """Translate the vertices so that bounding box is centered at zero."""
-    vert_min = vertices.min(dim=0)[0]
-    vert_max = vertices.max(dim=0)[0]
-    vert_center = 0.5 * (vert_min + vert_max)
-    return vertices - vert_center
+    Silian_vert_min = vertices.min(dim=0)[0]
+    Silian_vert_max = vertices.max(dim=0)[0]
+    Silian_vert_center = 0.5 * (Silian_vert_min + Silian_vert_max)
+    return vertices - Silian_vert_center
 
 
 class SurfaceExtractor:
-    def _compute_box_stat(self, bounds: Union[Tuple[float], List[float], float], octree_resolution: int):
-        if isinstance(bounds, float):
-            bounds = [-bounds, -bounds, -bounds, bounds, bounds, bounds]
+    def _compute_box_stat(Silian_self, Silian_bounds: Union[Tuple[float], List[float], float], Silian_octree_resolution: int):
+        if isinstance(Silian_bounds, float):
+            Silian_bounds = [-Silian_bounds, -Silian_bounds, -Silian_bounds, Silian_bounds, Silian_bounds, Silian_bounds]
 
-        bbox_min, bbox_max = np.array(bounds[0:3]), np.array(bounds[3:6])
-        bbox_size = bbox_max - bbox_min
-        grid_size = [int(octree_resolution) + 1, int(octree_resolution) + 1, int(octree_resolution) + 1]
-        return grid_size, bbox_min, bbox_size
+        Silian_bbox_min, Silian_bbox_max = np.array(Silian_bounds[0:3]), np.array(Silian_bounds[3:6])
+        Silian_bbox_size = Silian_bbox_max - Silian_bbox_min
+        Silian_grid_size = [int(Silian_octree_resolution) + 1, int(Silian_octree_resolution) + 1, int(Silian_octree_resolution) + 1]
+        return Silian_grid_size, Silian_bbox_min, Silian_bbox_size
 
-    def run(self, *args, **kwargs):
+    def run(Silian_self, *args, **kwargs):
         return NotImplementedError
 
-    def __call__(self, grid_logits, **kwargs):
-        outputs = []
-        for i in range(grid_logits.shape[0]):
+    def __call__(Silian_self, Silian_grid_logits, **Silian_kwargs):
+        Silian_outputs = []
+        for Silian_i in range(Silian_grid_logits.shape[0]):
             try:
-                vertices, faces = self.run(grid_logits[i], **kwargs)
-                vertices = vertices.astype(np.float32)
-                faces = np.ascontiguousarray(faces)
-                outputs.append(Latent2MeshOutput(mesh_v=vertices, mesh_f=faces))
+                Silian_vertices, Silian_faces = Silian_self.run(Silian_grid_logits[Silian_i], **Silian_kwargs)
+                Silian_vertices = Silian_vertices.astype(np.float32)
+                Silian_faces = np.ascontiguousarray(Silian_faces)
+                Silian_outputs.append(Latent2MeshOutput(Silian_mesh_v=Silian_vertices, Silian_mesh_f=Silian_faces))
 
             except Exception:
                 import traceback
                 traceback.print_exc()
-                outputs.append(None)
+                Silian_outputs.append(None)
 
-        return outputs
+        return Silian_outputs
 
 
 class MCSurfaceExtractor(SurfaceExtractor):
-    def run(self, grid_logit, *, mc_level, bounds, octree_resolution, **kwargs):
-        vertices, faces, normals, _ = measure.marching_cubes(
+    def run(Silian_self, grid_logit, *, mc_level, bounds, octree_resolution, **kwargs):
+        Silian_vertices, Silian_faces, Silian_normals, _ = measure.marching_cubes(
             grid_logit.cpu().numpy(),
             mc_level,
             method="lewiner"
         )
-        grid_size, bbox_min, bbox_size = self._compute_box_stat(bounds, octree_resolution)
-        vertices = vertices / grid_size * bbox_size + bbox_min
-        return vertices, faces
+        Silian_grid_size, Silian_bbox_min, Silian_bbox_size = Silian_self._compute_box_stat(bounds, octree_resolution)
+        Silian_vertices = Silian_vertices / Silian_grid_size * Silian_bbox_size + Silian_bbox_min
+        return Silian_vertices, Silian_faces
 
 
 class DMCSurfaceExtractor(SurfaceExtractor):
-    def run(self, grid_logit, *, octree_resolution, **kwargs):
-        device = grid_logit.device
-        if not hasattr(self, 'dmc'):
+    def run(Silian_self, grid_logit, *, octree_resolution, **kwargs):
+        Silian_device = grid_logit.device
+        if not hasattr(Silian_self, 'dmc'):
             try:
                 from diso import DiffDMC
             except:
                 raise ImportError("Please install diso via `pip install diso`, or set mc_algo to 'mc'")
-            self.dmc = DiffDMC(dtype=torch.float32).to(device)
-        sdf = -grid_logit / octree_resolution
-        sdf = sdf.to(torch.float32).contiguous()
-        verts, faces = self.dmc(sdf, deform=None, return_quads=False, normalize=True)
-        verts = center_vertices(verts)
-        vertices = verts.detach().cpu().numpy()
-        faces = faces.detach().cpu().numpy()[:, ::-1]
-        return vertices, faces
+            Silian_self.dmc = DiffDMC(dtype=torch.float32).to(Silian_device)
+        Silian_sdf = -grid_logit / octree_resolution
+        Silian_sdf = Silian_sdf.to(torch.float32).contiguous()
+        Silian_verts, Silian_faces = Silian_self.dmc(Silian_sdf, deform=None, return_quads=False, normalize=True)
+        Silian_verts = center_vertices(Silian_verts)
+        Silian_vertices = Silian_verts.detach().cpu().numpy()
+        Silian_faces = Silian_faces.detach().cpu().numpy()[:, ::-1]
+        return Silian_vertices, Silian_faces
 
 
-SurfaceExtractors = {
+Silian_SurfaceExtractors = {
     'mc': MCSurfaceExtractor,
     'dmc': DMCSurfaceExtractor,
 }

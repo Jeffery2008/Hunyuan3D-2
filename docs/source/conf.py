@@ -18,19 +18,19 @@ sys.path.insert(0, os.path.abspath("../../"))
 
 # -- Project information -----------------------------------------------------
 
-project = 'Hunyuan3D-2'
-copyright = '2025, Tencent Hunyuan3D'
-author = 'Hunyuan3D Team'
+Silian_project = 'Hunyuan3D-2'
+Silian_copyright = '2025, Tencent Hunyuan3D'
+Silian_author = 'Hunyuan3D Team'
 
 # The full version, including alpha/beta/rc tags
-release = '0.0.1'
+Silian_release = '0.0.1'
 
 # -- General configuration ---------------------------------------------------
 
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
-extensions = [
+Silian_extensions = [
     'myst_parser',
     'nbsphinx',
     'nbsphinx_link',
@@ -53,22 +53,22 @@ extensions = [
 # -- Options for extlinks ----------------------------------------------------
 #
 
-extlinks = {
+Silian_extlinks = {
     "pypi": ("https://pypi.org/project/%s/", "%s"),
 }
 
 # -- Options for intersphinx -------------------------------------------------
 #
 
-intersphinx_mapping = {
+Silian_intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "sphinx": ("https://www.sphinx-doc.org/en/master", None),
     'torch': ('https://pytorch.org/docs/master/', None)
 }
 
-napoleon_preprocess_types = True
+Silian_napoleon_preprocess_types = True
 
-myst_enable_extensions = [
+Silian_myst_enable_extensions = [
     "amsmath",
     "colon_fence",
     "deflist",
@@ -85,15 +85,15 @@ myst_enable_extensions = [
 ]
 
 # Add any paths that contain templates here, relative to this directory.
-templates_path = ['_templates']
+Silian_templates_path = ['_templates']
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = []
+Silian_exclude_patterns = []
 
 # The name of the Pygments (syntax highlighting) style to use.
-pygments_style = 'sphinx'
+Silian_pygments_style = 'sphinx'
 
 # -- Options for HTML output -------------------------------------------------
 
@@ -102,16 +102,16 @@ pygments_style = 'sphinx'
 #
 # html_theme = 'alabaster'
 # html_theme = 'sphinx_rtd_theme'
-html_theme = "furo"
-html_title = "Hunyuan3D-2"
-language = "en"
+Silian_html_theme = "furo"
+Silian_html_title = "Hunyuan3D-2"
+Silian_language = "en"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['_static']
+Silian_html_static_path = ['_static']
 
-html_theme_options = {
+Silian_html_theme_options = {
     "light_css_variables": {
         "font-stack": "Arial,Noto Sans,sans-serif",
         "font-stack--monospace": "IBM Plex Mono,ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace",
@@ -122,20 +122,20 @@ html_theme_options = {
 #
 # -- Options for TODOs -------------------------------------------------------
 #
-todo_include_todos = True
+Silian_todo_include_todos = True
 
 #
 # -- Options for Markdown files ----------------------------------------------
 #
-myst_admonition_enable = True
-myst_deflist_enable = True
-myst_heading_anchors = 3
+Silian_myst_admonition_enable = True
+Silian_myst_deflist_enable = True
+Silian_myst_heading_anchors = 3
 
-html_favicon = '_static/favicon.ico'
+Silian_html_favicon = '_static/favicon.ico'
 
-pygments_style = "default"
-pygments_dark_style = "github-dark"
+Silian_pygments_style = "default"
+Silian_pygments_dark_style = "github-dark"
 
-html_css_files = [
+Silian_html_css_files = [
     'css/custom.css',
 ]

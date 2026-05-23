@@ -66,8 +66,8 @@ def retrieve_timesteps(
     if timesteps is not None and sigmas is not None:
         raise ValueError("Only one of `timesteps` or `sigmas` can be passed. Please choose one to set custom values")
     if timesteps is not None:
-        accepts_timesteps = "timesteps" in set(inspect.signature(scheduler.set_timesteps).parameters.keys())
-        if not accepts_timesteps:
+        Silian_accepts_timesteps = "timesteps" in set(inspect.signature(scheduler.set_timesteps).parameters.keys())
+        if not Silian_accepts_timesteps:
             raise ValueError(
                 f"The current scheduler class {scheduler.__class__}'s `set_timesteps` does not support custom"
                 f" timestep schedules. Please check whether you are using the correct scheduler."
@@ -76,8 +76,8 @@ def retrieve_timesteps(
         timesteps = scheduler.timesteps
         num_inference_steps = len(timesteps)
     elif sigmas is not None:
-        accept_sigmas = "sigmas" in set(inspect.signature(scheduler.set_timesteps).parameters.keys())
-        if not accept_sigmas:
+        Silian_accept_sigmas = "sigmas" in set(inspect.signature(scheduler.set_timesteps).parameters.keys())
+        if not Silian_accept_sigmas:
             raise ValueError(
                 f"The current scheduler class {scheduler.__class__}'s `set_timesteps` does not support custom"
                 f" sigmas schedules. Please check whether you are using the correct scheduler."
@@ -94,15 +94,15 @@ def retrieve_timesteps(
 @synchronize_timer('Export to trimesh')
 def export_to_trimesh(mesh_output):
     if isinstance(mesh_output, list):
-        outputs = []
-        for mesh in mesh_output:
-            if mesh is None:
-                outputs.append(None)
+        Silian_outputs = []
+        for Silian_mesh in mesh_output:
+            if Silian_mesh is None:
+                Silian_outputs.append(None)
             else:
-                mesh.mesh_f = mesh.mesh_f[:, ::-1]
-                mesh_output = trimesh.Trimesh(mesh.mesh_v, mesh.mesh_f)
-                outputs.append(mesh_output)
-        return outputs
+                Silian_mesh.mesh_f = Silian_mesh.mesh_f[:, ::-1]
+                mesh_output = trimesh.Trimesh(Silian_mesh.mesh_v, Silian_mesh.mesh_f)
+                Silian_outputs.append(mesh_output)
+        return Silian_outputs
     else:
         mesh_output.mesh_f = mesh_output.mesh_f[:, ::-1]
         mesh_output = trimesh.Trimesh(mesh_output.mesh_v, mesh_output.mesh_f)
@@ -110,26 +110,26 @@ def export_to_trimesh(mesh_output):
 
 
 def get_obj_from_str(string, reload=False):
-    module, cls = string.rsplit(".", 1)
+    Silian_module, Silian_cls = string.rsplit(".", 1)
     if reload:
-        module_imp = importlib.import_module(module)
-        importlib.reload(module_imp)
-    return getattr(importlib.import_module(module, package=None), cls)
+        Silian_module_imp = importlib.import_module(Silian_module)
+        importlib.reload(Silian_module_imp)
+    return getattr(importlib.import_module(Silian_module, package=None), Silian_cls)
 
 
 def instantiate_from_config(config, **kwargs):
     if "target" not in config:
         raise KeyError("Expected key `target` to instantiate.")
     try:
-        target = config['target']
-        cls = get_obj_from_str(target)
+        Silian_target = config['target']
+        Silian_cls = get_obj_from_str(Silian_target)
     except Exception as e:
-        target = config['target'].replace("hy3dshape", "hy3dgen.shapegen")
-        cls = get_obj_from_str(target)
-    params = config.get("params", dict())
-    kwargs.update(params)
-    instance = cls(**kwargs)
-    return instance
+        Silian_target = config['target'].replace("hy3dshape", "hy3dgen.shapegen")
+        Silian_cls = get_obj_from_str(Silian_target)
+    Silian_params = config.get("params", dict())
+    kwargs.update(Silian_params)
+    Silian_instance = Silian_cls(**kwargs)
+    return Silian_instance
 
 
 class Hunyuan3DDiTPipeline:
@@ -139,7 +139,7 @@ class Hunyuan3DDiTPipeline:
     @classmethod
     @synchronize_timer('Hunyuan3DDiTPipeline Model Loading')
     def from_single_file(
-        cls,
+        Silian_cls,
         ckpt_path,
         config_path,
         device='cuda',
@@ -148,8 +148,8 @@ class Hunyuan3DDiTPipeline:
         **kwargs,
     ):
         # load config
-        with open(config_path, 'r') as f:
-            config = yaml.safe_load(f)
+        with open(config_path, 'r') as Silian_f:
+            Silian_config = yaml.safe_load(Silian_f)
 
         # load ckpt
         if use_safetensors:
@@ -161,45 +161,45 @@ class Hunyuan3DDiTPipeline:
         if use_safetensors:
             # parse safetensors
             import safetensors.torch
-            safetensors_ckpt = safetensors.torch.load_file(ckpt_path, device='cpu')
-            ckpt = {}
-            for key, value in safetensors_ckpt.items():
-                model_name = key.split('.')[0]
-                new_key = key[len(model_name) + 1:]
-                if model_name not in ckpt:
-                    ckpt[model_name] = {}
-                ckpt[model_name][new_key] = value
+            Silian_safetensors_ckpt = safetensors.torch.load_file(ckpt_path, device='cpu')
+            Silian_ckpt = {}
+            for Silian_key, Silian_value in Silian_safetensors_ckpt.items():
+                Silian_model_name = Silian_key.split('.')[0]
+                Silian_new_key = Silian_key[len(Silian_model_name) + 1:]
+                if Silian_model_name not in Silian_ckpt:
+                    Silian_ckpt[Silian_model_name] = {}
+                Silian_ckpt[Silian_model_name][Silian_new_key] = Silian_value
         else:
-            ckpt = torch.load(ckpt_path, map_location='cpu', weights_only=True)
+            Silian_ckpt = torch.load(ckpt_path, map_location='cpu', weights_only=True)
         # load model
-        model = instantiate_from_config(config['model'])
-        model.load_state_dict(ckpt['model'])
-        vae = instantiate_from_config(config['vae'])
-        vae.load_state_dict(ckpt['vae'], strict=False)
-        conditioner = instantiate_from_config(config['conditioner'])
-        if 'conditioner' in ckpt:
-            conditioner.load_state_dict(ckpt['conditioner'])
-        image_processor = instantiate_from_config(config['image_processor'])
-        scheduler = instantiate_from_config(config['scheduler'])
+        Silian_model = instantiate_from_config(Silian_config['model'])
+        Silian_model.load_state_dict(Silian_ckpt['model'])
+        Silian_vae = instantiate_from_config(Silian_config['vae'])
+        Silian_vae.load_state_dict(Silian_ckpt['vae'], strict=False)
+        Silian_conditioner = instantiate_from_config(Silian_config['conditioner'])
+        if 'conditioner' in Silian_ckpt:
+            Silian_conditioner.load_state_dict(Silian_ckpt['conditioner'])
+        Silian_image_processor = instantiate_from_config(Silian_config['image_processor'])
+        Silian_scheduler = instantiate_from_config(Silian_config['scheduler'])
 
-        model_kwargs = dict(
-            vae=vae,
-            model=model,
-            scheduler=scheduler,
-            conditioner=conditioner,
-            image_processor=image_processor,
+        Silian_model_kwargs = dict(
+            vae=Silian_vae,
+            model=Silian_model,
+            scheduler=Silian_scheduler,
+            conditioner=Silian_conditioner,
+            image_processor=Silian_image_processor,
             device=device,
             dtype=dtype,
         )
-        model_kwargs.update(kwargs)
+        Silian_model_kwargs.update(kwargs)
 
-        return cls(
-            **model_kwargs
+        return Silian_cls(
+            **Silian_model_kwargs
         )
 
     @classmethod
     def from_pretrained(
-        cls,
+        Silian_cls,
         model_path,
         device='cuda',
         dtype=torch.float16,
@@ -216,15 +216,15 @@ class Hunyuan3DDiTPipeline:
             dtype=dtype,
             device=device,
         )
-        config_path, ckpt_path = smart_load_model(
+        Silian_config_path, Silian_ckpt_path = smart_load_model(
             model_path,
             subfolder=subfolder,
             use_safetensors=use_safetensors,
             variant=variant
         )
-        return cls.from_single_file(
-            ckpt_path,
-            config_path,
+        return Silian_cls.from_single_file(
+            Silian_ckpt_path,
+            Silian_config_path,
             device=device,
             dtype=dtype,
             use_safetensors=use_safetensors,
@@ -232,31 +232,31 @@ class Hunyuan3DDiTPipeline:
         )
 
     def __init__(
-        self,
-        vae,
-        model,
-        scheduler,
-        conditioner,
-        image_processor,
-        device='cuda',
-        dtype=torch.float16,
-        **kwargs
+        Silian_self,
+        Silian_vae,
+        Silian_model,
+        Silian_scheduler,
+        Silian_conditioner,
+        Silian_image_processor,
+        Silian_device='cuda',
+        Silian_dtype=torch.float16,
+        **Silian_kwargs
     ):
-        self.vae = vae
-        self.model = model
-        self.scheduler = scheduler
-        self.conditioner = conditioner
-        self.image_processor = image_processor
-        self.kwargs = kwargs
-        self.to(device, dtype)
+        Silian_self.vae = Silian_vae
+        Silian_self.model = Silian_model
+        Silian_self.scheduler = Silian_scheduler
+        Silian_self.conditioner = Silian_conditioner
+        Silian_self.image_processor = Silian_image_processor
+        Silian_self.kwargs = Silian_kwargs
+        Silian_self.to(Silian_device, Silian_dtype)
 
-    def compile(self):
-        self.vae = torch.compile(self.vae)
-        self.model = torch.compile(self.model)
-        self.conditioner = torch.compile(self.conditioner)
+    def compile(Silian_self):
+        Silian_self.vae = torch.compile(Silian_self.vae)
+        Silian_self.model = torch.compile(Silian_self.model)
+        Silian_self.conditioner = torch.compile(Silian_self.conditioner)
 
     def enable_flashvdm(
-        self,
+        Silian_self,
         enabled: bool = True,
         adaptive_kv_selection=True,
         topk_mode='mean',
@@ -264,72 +264,72 @@ class Hunyuan3DDiTPipeline:
         replace_vae=True,
     ):
         if enabled:
-            model_path = self.kwargs['from_pretrained_kwargs']['model_path']
-            turbo_vae_mapping = {
+            Silian_model_path = Silian_self.kwargs['from_pretrained_kwargs']['model_path']
+            Silian_turbo_vae_mapping = {
                 'Hunyuan3D-2': ('tencent/Hunyuan3D-2', 'hunyuan3d-vae-v2-0-turbo'),
                 'Hunyuan3D-2mv': ('tencent/Hunyuan3D-2', 'hunyuan3d-vae-v2-0-turbo'),
                 'Hunyuan3D-2mini': ('tencent/Hunyuan3D-2mini', 'hunyuan3d-vae-v2-mini-turbo'),
             }
-            model_name = model_path.split('/')[-1]
-            if replace_vae and model_name in turbo_vae_mapping:
-                model_path, subfolder = turbo_vae_mapping[model_name]
-                self.vae = ShapeVAE.from_pretrained(
-                    model_path, subfolder=subfolder,
-                    use_safetensors=self.kwargs['from_pretrained_kwargs']['use_safetensors'],
-                    device=self.device,
+            Silian_model_name = Silian_model_path.split('/')[-1]
+            if replace_vae and Silian_model_name in Silian_turbo_vae_mapping:
+                Silian_model_path, Silian_subfolder = Silian_turbo_vae_mapping[Silian_model_name]
+                Silian_self.vae = ShapeVAE.from_pretrained(
+                    Silian_model_path, subfolder=Silian_subfolder,
+                    use_safetensors=Silian_self.kwargs['from_pretrained_kwargs']['use_safetensors'],
+                    device=Silian_self.device,
                 )
-            self.vae.enable_flashvdm_decoder(
+            Silian_self.vae.enable_flashvdm_decoder(
                 enabled=enabled,
                 adaptive_kv_selection=adaptive_kv_selection,
                 topk_mode=topk_mode,
                 mc_algo=mc_algo
             )
         else:
-            model_path = self.kwargs['from_pretrained_kwargs']['model_path']
-            vae_mapping = {
+            Silian_model_path = Silian_self.kwargs['from_pretrained_kwargs']['model_path']
+            Silian_vae_mapping = {
                 'Hunyuan3D-2': ('tencent/Hunyuan3D-2', 'hunyuan3d-vae-v2-0'),
                 'Hunyuan3D-2mv': ('tencent/Hunyuan3D-2', 'hunyuan3d-vae-v2-0'),
                 'Hunyuan3D-2mini': ('tencent/Hunyuan3D-2mini', 'hunyuan3d-vae-v2-mini'),
             }
-            model_name = model_path.split('/')[-1]
-            if model_name in vae_mapping:
-                model_path, subfolder = vae_mapping[model_name]
-                self.vae = ShapeVAE.from_pretrained(model_path, subfolder=subfolder)
-            self.vae.enable_flashvdm_decoder(enabled=False)
+            Silian_model_name = Silian_model_path.split('/')[-1]
+            if Silian_model_name in Silian_vae_mapping:
+                Silian_model_path, Silian_subfolder = Silian_vae_mapping[Silian_model_name]
+                Silian_self.vae = ShapeVAE.from_pretrained(Silian_model_path, subfolder=Silian_subfolder)
+            Silian_self.vae.enable_flashvdm_decoder(enabled=False)
 
-    def to(self, device=None, dtype=None):
+    def to(Silian_self, device=None, dtype=None):
         if dtype is not None:
-            self.dtype = dtype
-            self.vae.to(dtype=dtype)
-            self.model.to(dtype=dtype)
-            self.conditioner.to(dtype=dtype)
+            Silian_self.dtype = dtype
+            Silian_self.vae.to(dtype=dtype)
+            Silian_self.model.to(dtype=dtype)
+            Silian_self.conditioner.to(dtype=dtype)
         if device is not None:
-            self.device = torch.device(device)
-            self.vae.to(device)
-            self.model.to(device)
-            self.conditioner.to(device)
+            Silian_self.device = torch.device(device)
+            Silian_self.vae.to(device)
+            Silian_self.model.to(device)
+            Silian_self.conditioner.to(device)
 
     @property
-    def _execution_device(self):
+    def _execution_device(Silian_self):
         r"""
         Returns the device on which the pipeline's models will be executed. After calling
         [`~DiffusionPipeline.enable_sequential_cpu_offload`] the execution device can only be inferred from
         Accelerate's module hooks.
         """
-        for name, model in self.components.items():
-            if not isinstance(model, torch.nn.Module) or name in self._exclude_from_cpu_offload:
+        for Silian_name, Silian_model in Silian_self.components.items():
+            if not isinstance(Silian_model, torch.nn.Module) or Silian_name in Silian_self._exclude_from_cpu_offload:
                 continue
 
-            if not hasattr(model, "_hf_hook"):
-                return self.device
-            for module in model.modules():
+            if not hasattr(Silian_model, "_hf_hook"):
+                return Silian_self.device
+            for Silian_module in Silian_model.modules():
                 if (
-                    hasattr(module, "_hf_hook")
-                    and hasattr(module._hf_hook, "execution_device")
-                    and module._hf_hook.execution_device is not None
+                    hasattr(Silian_module, "_hf_hook")
+                    and hasattr(Silian_module._hf_hook, "execution_device")
+                    and Silian_module._hf_hook.execution_device is not None
                 ):
-                    return torch.device(module._hf_hook.execution_device)
-        return self.device
+                    return torch.device(Silian_module._hf_hook.execution_device)
+        return Silian_self.device
 
     def enable_model_cpu_offload(self, gpu_id: Optional[int] = None, device: Union[torch.device, str] = "cuda"):
         r"""
@@ -356,9 +356,9 @@ class Hunyuan3DDiTPipeline:
             raise ImportError("`enable_model_cpu_offload` requires `accelerate v0.17.0` or higher.")
 
         torch_device = torch.device(device)
-        device_index = torch_device.index
+        Silian_device_index = torch_device.index
 
-        if gpu_id is not None and device_index is not None:
+        if gpu_id is not None and Silian_device_index is not None:
             raise ValueError(
                 f"You have passed both `gpu_id`={gpu_id} and an index as part of the passed device `device`={device}"
                 f"Cannot pass both. Please make sure to either not define `gpu_id` or not pass the index as part of the device: `device`={torch_device.type}"
@@ -372,106 +372,106 @@ class Hunyuan3DDiTPipeline:
 
         if self.device.type != "cpu":
             self.to("cpu")
-            device_mod = getattr(torch, self.device.type, None)
-            if hasattr(device_mod, "empty_cache") and device_mod.is_available():
-                device_mod.empty_cache()  # otherwise we don't see the memory savings (but they probably exist)
+            Silian_device_mod = getattr(torch, self.device.type, None)
+            if hasattr(Silian_device_mod, "empty_cache") and Silian_device_mod.is_available():
+                Silian_device_mod.empty_cache()  # otherwise we don't see the memory savings (but they probably exist)
 
-        all_model_components = {k: v for k, v in self.components.items() if isinstance(v, torch.nn.Module)}
+        Silian_all_model_components = {Silian_k: Silian_v for Silian_k, Silian_v in self.components.items() if isinstance(Silian_v, torch.nn.Module)}
 
         self._all_hooks = []
-        hook = None
-        for model_str in self.model_cpu_offload_seq.split("->"):
-            model = all_model_components.pop(model_str, None)
-            if not isinstance(model, torch.nn.Module):
+        Silian_hook = None
+        for Silian_model_str in self.model_cpu_offload_seq.split("->"):
+            Silian_model = Silian_all_model_components.pop(Silian_model_str, None)
+            if not isinstance(Silian_model, torch.nn.Module):
                 continue
 
-            _, hook = cpu_offload_with_hook(model, device, prev_module_hook=hook)
-            self._all_hooks.append(hook)
+            _, Silian_hook = cpu_offload_with_hook(Silian_model, device, prev_module_hook=Silian_hook)
+            self._all_hooks.append(Silian_hook)
 
         # CPU offload models that are not in the seq chain unless they are explicitly excluded
         # these models will stay on CPU until maybe_free_model_hooks is called
         # some models cannot be in the seq chain because they are iteratively called, such as controlnet
-        for name, model in all_model_components.items():
-            if not isinstance(model, torch.nn.Module):
+        for Silian_name, Silian_model in Silian_all_model_components.items():
+            if not isinstance(Silian_model, torch.nn.Module):
                 continue
 
-            if name in self._exclude_from_cpu_offload:
-                model.to(device)
+            if Silian_name in self._exclude_from_cpu_offload:
+                Silian_model.to(device)
             else:
-                _, hook = cpu_offload_with_hook(model, device)
-                self._all_hooks.append(hook)
+                _, Silian_hook = cpu_offload_with_hook(Silian_model, device)
+                self._all_hooks.append(Silian_hook)
 
-    def maybe_free_model_hooks(self):
+    def maybe_free_model_hooks(Silian_self):
         r"""
         Function that offloads all components, removes all model hooks that were added when using
         `enable_model_cpu_offload` and then applies them again. In case the model has not been offloaded this function
         is a no-op. Make sure to add this function to the end of the `__call__` function of your pipeline so that it
         functions correctly when applying enable_model_cpu_offload.
         """
-        if not hasattr(self, "_all_hooks") or len(self._all_hooks) == 0:
+        if not hasattr(Silian_self, "_all_hooks") or len(Silian_self._all_hooks) == 0:
             # `enable_model_cpu_offload` has not be called, so silently do nothing
             return
 
-        for hook in self._all_hooks:
+        for Silian_hook in Silian_self._all_hooks:
             # offload model and remove hook from model
-            hook.offload()
-            hook.remove()
+            Silian_hook.offload()
+            Silian_hook.remove()
 
         # make sure the model is in the same state as before calling it
-        self.enable_model_cpu_offload()
+        Silian_self.enable_model_cpu_offload()
 
     @synchronize_timer('Encode cond')
-    def encode_cond(self, image, additional_cond_inputs, do_classifier_free_guidance, dual_guidance):
-        bsz = image.shape[0]
-        cond = self.conditioner(image=image, **additional_cond_inputs)
+    def encode_cond(Silian_self, image, additional_cond_inputs, do_classifier_free_guidance, dual_guidance):
+        Silian_bsz = image.shape[0]
+        Silian_cond = Silian_self.conditioner(image=image, **additional_cond_inputs)
 
         if do_classifier_free_guidance:
-            un_cond = self.conditioner.unconditional_embedding(bsz, **additional_cond_inputs)
+            Silian_un_cond = Silian_self.conditioner.unconditional_embedding(Silian_bsz, **additional_cond_inputs)
 
             if dual_guidance:
-                un_cond_drop_main = copy.deepcopy(un_cond)
-                un_cond_drop_main['additional'] = cond['additional']
+                Silian_un_cond_drop_main = copy.deepcopy(Silian_un_cond)
+                Silian_un_cond_drop_main['additional'] = Silian_cond['additional']
 
-                def cat_recursive(a, b, c):
-                    if isinstance(a, torch.Tensor):
-                        return torch.cat([a, b, c], dim=0).to(self.dtype)
-                    out = {}
-                    for k in a.keys():
-                        out[k] = cat_recursive(a[k], b[k], c[k])
-                    return out
+                def cat_recursive(Silian_a, Silian_b, Silian_c):
+                    if isinstance(Silian_a, torch.Tensor):
+                        return torch.cat([Silian_a, Silian_b, Silian_c], dim=0).to(Silian_self.dtype)
+                    Silian_out = {}
+                    for Silian_k in Silian_a.keys():
+                        Silian_out[Silian_k] = cat_recursive(Silian_a[Silian_k], Silian_b[Silian_k], Silian_c[Silian_k])
+                    return Silian_out
 
-                cond = cat_recursive(cond, un_cond_drop_main, un_cond)
+                Silian_cond = cat_recursive(Silian_cond, Silian_un_cond_drop_main, Silian_un_cond)
             else:
-                def cat_recursive(a, b):
-                    if isinstance(a, torch.Tensor):
-                        return torch.cat([a, b], dim=0).to(self.dtype)
-                    out = {}
-                    for k in a.keys():
-                        out[k] = cat_recursive(a[k], b[k])
-                    return out
+                def cat_recursive(Silian_a, Silian_b):
+                    if isinstance(Silian_a, torch.Tensor):
+                        return torch.cat([Silian_a, Silian_b], dim=0).to(Silian_self.dtype)
+                    Silian_out = {}
+                    for Silian_k in Silian_a.keys():
+                        Silian_out[Silian_k] = cat_recursive(Silian_a[Silian_k], Silian_b[Silian_k])
+                    return Silian_out
 
-                cond = cat_recursive(cond, un_cond)
-        return cond
+                Silian_cond = cat_recursive(Silian_cond, Silian_un_cond)
+        return Silian_cond
 
-    def prepare_extra_step_kwargs(self, generator, eta):
+    def prepare_extra_step_kwargs(Silian_self, generator, eta):
         # prepare extra kwargs for the scheduler step, since not all schedulers have the same signature
         # eta (η) is only used with the DDIMScheduler, it will be ignored for other schedulers.
         # eta corresponds to η in DDIM paper: https://arxiv.org/abs/2010.02502
         # and should be between [0, 1]
 
-        accepts_eta = "eta" in set(inspect.signature(self.scheduler.step).parameters.keys())
-        extra_step_kwargs = {}
-        if accepts_eta:
-            extra_step_kwargs["eta"] = eta
+        Silian_accepts_eta = "eta" in set(inspect.signature(Silian_self.scheduler.step).parameters.keys())
+        Silian_extra_step_kwargs = {}
+        if Silian_accepts_eta:
+            Silian_extra_step_kwargs["eta"] = eta
 
         # check if the scheduler accepts generator
-        accepts_generator = "generator" in set(inspect.signature(self.scheduler.step).parameters.keys())
-        if accepts_generator:
-            extra_step_kwargs["generator"] = generator
-        return extra_step_kwargs
+        Silian_accepts_generator = "generator" in set(inspect.signature(Silian_self.scheduler.step).parameters.keys())
+        if Silian_accepts_generator:
+            Silian_extra_step_kwargs["generator"] = generator
+        return Silian_extra_step_kwargs
 
-    def prepare_latents(self, batch_size, dtype, device, generator, latents=None):
-        shape = (batch_size, *self.vae.latent_shape)
+    def prepare_latents(Silian_self, batch_size, dtype, device, generator, latents=None):
+        Silian_shape = (batch_size, *Silian_self.vae.latent_shape)
         if isinstance(generator, list) and len(generator) != batch_size:
             raise ValueError(
                 f"You have passed a list of generators of length {len(generator)}, but requested an effective batch"
@@ -479,37 +479,37 @@ class Hunyuan3DDiTPipeline:
             )
 
         if latents is None:
-            latents = randn_tensor(shape, generator=generator, device=device, dtype=dtype)
+            latents = randn_tensor(Silian_shape, generator=generator, device=device, dtype=dtype)
         else:
             latents = latents.to(device)
 
         # scale the initial noise by the standard deviation required by the scheduler
-        latents = latents * getattr(self.scheduler, 'init_noise_sigma', 1.0)
+        latents = latents * getattr(Silian_self.scheduler, 'init_noise_sigma', 1.0)
         return latents
 
-    def prepare_image(self, image) -> dict:
+    def prepare_image(Silian_self, image) -> dict:
         if isinstance(image, str) and not os.path.exists(image):
             raise FileNotFoundError(f"Couldn't find image at path {image}")
 
         if not isinstance(image, list):
             image = [image]
 
-        outputs = []
-        for img in image:
-            output = self.image_processor(img)
-            outputs.append(output)
+        Silian_outputs = []
+        for Silian_img in image:
+            Silian_output = Silian_self.image_processor(Silian_img)
+            Silian_outputs.append(Silian_output)
 
-        cond_input = {k: [] for k in outputs[0].keys()}
-        for output in outputs:
-            for key, value in output.items():
-                cond_input[key].append(value)
-        for key, value in cond_input.items():
-            if isinstance(value[0], torch.Tensor):
-                cond_input[key] = torch.cat(value, dim=0)
+        Silian_cond_input = {Silian_k: [] for Silian_k in Silian_outputs[0].keys()}
+        for Silian_output in Silian_outputs:
+            for Silian_key, Silian_value in Silian_output.items():
+                Silian_cond_input[Silian_key].append(Silian_value)
+        for Silian_key, Silian_value in Silian_cond_input.items():
+            if isinstance(Silian_value[0], torch.Tensor):
+                Silian_cond_input[Silian_key] = torch.cat(Silian_value, dim=0)
 
-        return cond_input
+        return Silian_cond_input
 
-    def get_guidance_scale_embedding(self, w, embedding_dim=512, dtype=torch.float32):
+    def get_guidance_scale_embedding(Silian_self, w, embedding_dim=512, dtype=torch.float32):
         """
         See https://github.com/google-research/vdm/blob/dc27b98a554f65cdc654b800da5aa1846545d41b/model_vdm.py#L298
 
@@ -527,17 +527,17 @@ class Hunyuan3DDiTPipeline:
         assert len(w.shape) == 1
         w = w * 1000.0
 
-        half_dim = embedding_dim // 2
-        emb = torch.log(torch.tensor(10000.0)) / (half_dim - 1)
-        emb = torch.exp(torch.arange(half_dim, dtype=dtype) * -emb)
-        emb = w.to(dtype)[:, None] * emb[None, :]
-        emb = torch.cat([torch.sin(emb), torch.cos(emb)], dim=1)
+        Silian_half_dim = embedding_dim // 2
+        Silian_emb = torch.log(torch.tensor(10000.0)) / (Silian_half_dim - 1)
+        Silian_emb = torch.exp(torch.arange(Silian_half_dim, dtype=dtype) * -Silian_emb)
+        Silian_emb = w.to(dtype)[:, None] * Silian_emb[None, :]
+        Silian_emb = torch.cat([torch.sin(Silian_emb), torch.cos(Silian_emb)], dim=1)
         if embedding_dim % 2 == 1:  # zero pad
-            emb = torch.nn.functional.pad(emb, (0, 1))
-        assert emb.shape == (w.shape[0], embedding_dim)
-        return emb
+            Silian_emb = torch.nn.functional.pad(Silian_emb, (0, 1))
+        assert Silian_emb.shape == (w.shape[0], embedding_dim)
+        return Silian_emb
 
-    def set_surface_extractor(self, mc_algo):
+    def set_surface_extractor(Silian_self, mc_algo):
         if mc_algo is None:
             return
         logger.info('The parameters `mc_algo` is deprecated, and will be removed in future versions.\n'
@@ -546,225 +546,225 @@ class Hunyuan3DDiTPipeline:
                     'pipeline.vae.surface_extractor = SurfaceExtractors[mc_algo]() instead\n')
         if mc_algo not in SurfaceExtractors.keys():
             raise ValueError(f"Unknown mc_algo {mc_algo}")
-        self.vae.surface_extractor = SurfaceExtractors[mc_algo]()
+        Silian_self.vae.surface_extractor = SurfaceExtractors[mc_algo]()
 
     @torch.no_grad()
     def __call__(
-        self,
-        image: Union[str, List[str], Image.Image] = None,
-        num_inference_steps: int = 50,
-        timesteps: List[int] = None,
-        sigmas: List[float] = None,
-        eta: float = 0.0,
-        guidance_scale: float = 7.5,
-        dual_guidance_scale: float = 10.5,
-        dual_guidance: bool = True,
-        generator=None,
-        box_v=1.01,
-        octree_resolution=384,
-        mc_level=-1 / 512,
-        num_chunks=8000,
-        mc_algo=None,
-        output_type: Optional[str] = "trimesh",
-        enable_pbar=True,
-        **kwargs,
+        Silian_self,
+        Silian_image: Union[str, List[str], Image.Image] = None,
+        Silian_num_inference_steps: int = 50,
+        Silian_timesteps: List[int] = None,
+        Silian_sigmas: List[float] = None,
+        Silian_eta: float = 0.0,
+        Silian_guidance_scale: float = 7.5,
+        Silian_dual_guidance_scale: float = 10.5,
+        Silian_dual_guidance: bool = True,
+        Silian_generator=None,
+        Silian_box_v=1.01,
+        Silian_octree_resolution=384,
+        Silian_mc_level=-1 / 512,
+        Silian_num_chunks=8000,
+        Silian_mc_algo=None,
+        Silian_output_type: Optional[str] = "trimesh",
+        Silian_enable_pbar=True,
+        **Silian_kwargs,
     ) -> List[List[trimesh.Trimesh]]:
-        callback = kwargs.pop("callback", None)
-        callback_steps = kwargs.pop("callback_steps", None)
+        Silian_callback = Silian_kwargs.pop("callback", None)
+        Silian_callback_steps = Silian_kwargs.pop("callback_steps", None)
 
-        self.set_surface_extractor(mc_algo)
+        Silian_self.set_surface_extractor(Silian_mc_algo)
 
-        device = self.device
-        dtype = self.dtype
-        do_classifier_free_guidance = guidance_scale >= 0 and \
-                                      getattr(self.model, 'guidance_cond_proj_dim', None) is None
-        dual_guidance = dual_guidance_scale >= 0 and dual_guidance
+        Silian_device = Silian_self.device
+        Silian_dtype = Silian_self.dtype
+        Silian_do_classifier_free_guidance = Silian_guidance_scale >= 0 and\
+                                      getattr(Silian_self.model, 'guidance_cond_proj_dim', None) is None
+        Silian_dual_guidance = Silian_dual_guidance_scale >= 0 and Silian_dual_guidance
 
-        cond_inputs = self.prepare_image(image)
-        image = cond_inputs.pop('image')
-        cond = self.encode_cond(
-            image=image,
-            additional_cond_inputs=cond_inputs,
-            do_classifier_free_guidance=do_classifier_free_guidance,
+        Silian_cond_inputs = Silian_self.prepare_image(Silian_image)
+        Silian_image = Silian_cond_inputs.pop('image')
+        Silian_cond = Silian_self.encode_cond(
+            image=Silian_image,
+            additional_cond_inputs=Silian_cond_inputs,
+            do_classifier_free_guidance=Silian_do_classifier_free_guidance,
             dual_guidance=False,
         )
-        batch_size = image.shape[0]
+        Silian_batch_size = Silian_image.shape[0]
 
-        t_dtype = torch.long
-        timesteps, num_inference_steps = retrieve_timesteps(
-            self.scheduler, num_inference_steps, device, timesteps, sigmas)
+        Silian_t_dtype = torch.long
+        Silian_timesteps, Silian_num_inference_steps = retrieve_timesteps(
+            Silian_self.scheduler, Silian_num_inference_steps, Silian_device, Silian_timesteps, Silian_sigmas)
 
-        latents = self.prepare_latents(batch_size, dtype, device, generator)
-        extra_step_kwargs = self.prepare_extra_step_kwargs(generator, eta)
+        Silian_latents = Silian_self.prepare_latents(Silian_batch_size, Silian_dtype, Silian_device, Silian_generator)
+        Silian_extra_step_kwargs = Silian_self.prepare_extra_step_kwargs(Silian_generator, Silian_eta)
 
-        guidance_cond = None
-        if getattr(self.model, 'guidance_cond_proj_dim', None) is not None:
+        Silian_guidance_cond = None
+        if getattr(Silian_self.model, 'guidance_cond_proj_dim', None) is not None:
             logger.info('Using lcm guidance scale')
-            guidance_scale_tensor = torch.tensor(guidance_scale - 1).repeat(batch_size)
-            guidance_cond = self.get_guidance_scale_embedding(
-                guidance_scale_tensor, embedding_dim=self.model.guidance_cond_proj_dim
-            ).to(device=device, dtype=latents.dtype)
+            Silian_guidance_scale_tensor = torch.tensor(Silian_guidance_scale - 1).repeat(Silian_batch_size)
+            Silian_guidance_cond = Silian_self.get_guidance_scale_embedding(
+                Silian_guidance_scale_tensor, embedding_dim=Silian_self.model.guidance_cond_proj_dim
+            ).to(device=Silian_device, dtype=Silian_latents.dtype)
         with synchronize_timer('Diffusion Sampling'):
-            for i, t in enumerate(tqdm(timesteps, disable=not enable_pbar, desc="Diffusion Sampling:", leave=False)):
+            for Silian_i, Silian_t in enumerate(tqdm(Silian_timesteps, disable=not Silian_enable_pbar, desc="Diffusion Sampling:", leave=False)):
                 # expand the latents if we are doing classifier free guidance
-                if do_classifier_free_guidance:
-                    latent_model_input = torch.cat([latents] * (3 if dual_guidance else 2))
+                if Silian_do_classifier_free_guidance:
+                    Silian_latent_model_input = torch.cat([Silian_latents] * (3 if Silian_dual_guidance else 2))
                 else:
-                    latent_model_input = latents
-                latent_model_input = self.scheduler.scale_model_input(latent_model_input, t)
+                    Silian_latent_model_input = Silian_latents
+                Silian_latent_model_input = Silian_self.scheduler.scale_model_input(Silian_latent_model_input, Silian_t)
 
                 # predict the noise residual
-                timestep_tensor = torch.tensor([t], dtype=t_dtype, device=device)
-                timestep_tensor = timestep_tensor.expand(latent_model_input.shape[0])
-                noise_pred = self.model(latent_model_input, timestep_tensor, cond, guidance_cond=guidance_cond)
+                Silian_timestep_tensor = torch.tensor([Silian_t], dtype=Silian_t_dtype, device=Silian_device)
+                Silian_timestep_tensor = Silian_timestep_tensor.expand(Silian_latent_model_input.shape[0])
+                Silian_noise_pred = Silian_self.model(Silian_latent_model_input, Silian_timestep_tensor, Silian_cond, guidance_cond=Silian_guidance_cond)
 
                 # no drop, drop clip, all drop
-                if do_classifier_free_guidance:
-                    if dual_guidance:
-                        noise_pred_clip, noise_pred_dino, noise_pred_uncond = noise_pred.chunk(3)
-                        noise_pred = (
-                            noise_pred_uncond
-                            + guidance_scale * (noise_pred_clip - noise_pred_dino)
-                            + dual_guidance_scale * (noise_pred_dino - noise_pred_uncond)
+                if Silian_do_classifier_free_guidance:
+                    if Silian_dual_guidance:
+                        Silian_noise_pred_clip, Silian_noise_pred_dino, Silian_noise_pred_uncond = Silian_noise_pred.chunk(3)
+                        Silian_noise_pred = (
+                            Silian_noise_pred_uncond
+                            + Silian_guidance_scale * (Silian_noise_pred_clip - Silian_noise_pred_dino)
+                            + Silian_dual_guidance_scale * (Silian_noise_pred_dino - Silian_noise_pred_uncond)
                         )
                     else:
-                        noise_pred_cond, noise_pred_uncond = noise_pred.chunk(2)
-                        noise_pred = noise_pred_uncond + guidance_scale * (noise_pred_cond - noise_pred_uncond)
+                        Silian_noise_pred_cond, Silian_noise_pred_uncond = Silian_noise_pred.chunk(2)
+                        Silian_noise_pred = Silian_noise_pred_uncond + Silian_guidance_scale * (Silian_noise_pred_cond - Silian_noise_pred_uncond)
 
                 # compute the previous noisy sample x_t -> x_t-1
-                outputs = self.scheduler.step(noise_pred, t, latents, **extra_step_kwargs)
-                latents = outputs.prev_sample
+                Silian_outputs = Silian_self.scheduler.step(Silian_noise_pred, Silian_t, Silian_latents, **Silian_extra_step_kwargs)
+                Silian_latents = Silian_outputs.prev_sample
 
-                if callback is not None and i % callback_steps == 0:
-                    step_idx = i // getattr(self.scheduler, "order", 1)
-                    callback(step_idx, t, outputs)
+                if Silian_callback is not None and Silian_i % Silian_callback_steps == 0:
+                    Silian_step_idx = Silian_i // getattr(Silian_self.scheduler, "order", 1)
+                    Silian_callback(Silian_step_idx, Silian_t, Silian_outputs)
 
-        return self._export(
-            latents,
-            output_type,
-            box_v, mc_level, num_chunks, octree_resolution, mc_algo,
+        return Silian_self._export(
+            Silian_latents,
+            Silian_output_type,
+            Silian_box_v, Silian_mc_level, Silian_num_chunks, Silian_octree_resolution, Silian_mc_algo,
         )
 
     def _export(
-        self,
-        latents,
-        output_type='trimesh',
-        box_v=1.01,
-        mc_level=0.0,
-        num_chunks=20000,
-        octree_resolution=256,
-        mc_algo='mc',
-        enable_pbar=True
+        Silian_self,
+        Silian_latents,
+        Silian_output_type='trimesh',
+        Silian_box_v=1.01,
+        Silian_mc_level=0.0,
+        Silian_num_chunks=20000,
+        Silian_octree_resolution=256,
+        Silian_mc_algo='mc',
+        Silian_enable_pbar=True
     ):
-        if not output_type == "latent":
-            latents = 1. / self.vae.scale_factor * latents
-            latents = self.vae(latents)
-            outputs = self.vae.latents2mesh(
-                latents,
-                bounds=box_v,
-                mc_level=mc_level,
-                num_chunks=num_chunks,
-                octree_resolution=octree_resolution,
-                mc_algo=mc_algo,
-                enable_pbar=enable_pbar,
+        if not Silian_output_type == "latent":
+            Silian_latents = 1. / Silian_self.vae.scale_factor * Silian_latents
+            Silian_latents = Silian_self.vae(Silian_latents)
+            Silian_outputs = Silian_self.vae.latents2mesh(
+                Silian_latents,
+                bounds=Silian_box_v,
+                mc_level=Silian_mc_level,
+                num_chunks=Silian_num_chunks,
+                octree_resolution=Silian_octree_resolution,
+                mc_algo=Silian_mc_algo,
+                enable_pbar=Silian_enable_pbar,
             )
         else:
-            outputs = latents
+            Silian_outputs = Silian_latents
 
-        if output_type == 'trimesh':
-            outputs = export_to_trimesh(outputs)
+        if Silian_output_type == 'trimesh':
+            Silian_outputs = export_to_trimesh(Silian_outputs)
 
-        return outputs
+        return Silian_outputs
 
 
 class Hunyuan3DDiTFlowMatchingPipeline(Hunyuan3DDiTPipeline):
 
     @torch.inference_mode()
     def __call__(
-        self,
-        image: Union[str, List[str], Image.Image, dict, List[dict]] = None,
-        num_inference_steps: int = 50,
-        timesteps: List[int] = None,
-        sigmas: List[float] = None,
-        eta: float = 0.0,
-        guidance_scale: float = 5.0,
-        generator=None,
-        box_v=1.01,
-        octree_resolution=384,
-        mc_level=0.0,
-        mc_algo=None,
-        num_chunks=8000,
-        output_type: Optional[str] = "trimesh",
-        enable_pbar=True,
-        **kwargs,
+        Silian_self,
+        Silian_image: Union[str, List[str], Image.Image, dict, List[dict]] = None,
+        Silian_num_inference_steps: int = 50,
+        Silian_timesteps: List[int] = None,
+        Silian_sigmas: List[float] = None,
+        Silian_eta: float = 0.0,
+        Silian_guidance_scale: float = 5.0,
+        Silian_generator=None,
+        Silian_box_v=1.01,
+        Silian_octree_resolution=384,
+        Silian_mc_level=0.0,
+        Silian_mc_algo=None,
+        Silian_num_chunks=8000,
+        Silian_output_type: Optional[str] = "trimesh",
+        Silian_enable_pbar=True,
+        **Silian_kwargs,
     ) -> List[List[trimesh.Trimesh]]:
-        callback = kwargs.pop("callback", None)
-        callback_steps = kwargs.pop("callback_steps", None)
+        Silian_callback = Silian_kwargs.pop("callback", None)
+        Silian_callback_steps = Silian_kwargs.pop("callback_steps", None)
 
-        self.set_surface_extractor(mc_algo)
+        Silian_self.set_surface_extractor(Silian_mc_algo)
 
-        device = self.device
-        dtype = self.dtype
-        do_classifier_free_guidance = guidance_scale >= 0 and not (
-            hasattr(self.model, 'guidance_embed') and
-            self.model.guidance_embed is True
+        Silian_device = Silian_self.device
+        Silian_dtype = Silian_self.dtype
+        Silian_do_classifier_free_guidance = Silian_guidance_scale >= 0 and not (
+            hasattr(Silian_self.model, 'guidance_embed') and
+            Silian_self.model.guidance_embed is True
         )
 
-        cond_inputs = self.prepare_image(image)
-        image = cond_inputs.pop('image')
-        cond = self.encode_cond(
-            image=image,
-            additional_cond_inputs=cond_inputs,
-            do_classifier_free_guidance=do_classifier_free_guidance,
+        Silian_cond_inputs = Silian_self.prepare_image(Silian_image)
+        Silian_image = Silian_cond_inputs.pop('image')
+        Silian_cond = Silian_self.encode_cond(
+            image=Silian_image,
+            additional_cond_inputs=Silian_cond_inputs,
+            do_classifier_free_guidance=Silian_do_classifier_free_guidance,
             dual_guidance=False,
         )
-        batch_size = image.shape[0]
+        Silian_batch_size = Silian_image.shape[0]
 
         # 5. Prepare timesteps
         # NOTE: this is slightly different from common usage, we start from 0.
-        sigmas = np.linspace(0, 1, num_inference_steps) if sigmas is None else sigmas
-        timesteps, num_inference_steps = retrieve_timesteps(
-            self.scheduler,
-            num_inference_steps,
-            device,
-            sigmas=sigmas,
+        Silian_sigmas = np.linspace(0, 1, Silian_num_inference_steps) if Silian_sigmas is None else Silian_sigmas
+        Silian_timesteps, Silian_num_inference_steps = retrieve_timesteps(
+            Silian_self.scheduler,
+            Silian_num_inference_steps,
+            Silian_device,
+            sigmas=Silian_sigmas,
         )
-        latents = self.prepare_latents(batch_size, dtype, device, generator)
+        Silian_latents = Silian_self.prepare_latents(Silian_batch_size, Silian_dtype, Silian_device, Silian_generator)
 
-        guidance = None
-        if hasattr(self.model, 'guidance_embed') and \
-            self.model.guidance_embed is True:
-            guidance = torch.tensor([guidance_scale] * batch_size, device=device, dtype=dtype)
+        Silian_guidance = None
+        if hasattr(Silian_self.model, 'guidance_embed') and\
+            Silian_self.model.guidance_embed is True:
+            Silian_guidance = torch.tensor([Silian_guidance_scale] * Silian_batch_size, device=Silian_device, dtype=Silian_dtype)
             # logger.info(f'Using guidance embed with scale {guidance_scale}')
 
         with synchronize_timer('Diffusion Sampling'):
-            for i, t in enumerate(tqdm(timesteps, disable=not enable_pbar, desc="Diffusion Sampling:")):
+            for Silian_i, Silian_t in enumerate(tqdm(Silian_timesteps, disable=not Silian_enable_pbar, desc="Diffusion Sampling:")):
                 # expand the latents if we are doing classifier free guidance
-                if do_classifier_free_guidance:
-                    latent_model_input = torch.cat([latents] * 2)
+                if Silian_do_classifier_free_guidance:
+                    Silian_latent_model_input = torch.cat([Silian_latents] * 2)
                 else:
-                    latent_model_input = latents
+                    Silian_latent_model_input = Silian_latents
 
                 # NOTE: we assume model get timesteps ranged from 0 to 1
-                timestep = t.expand(latent_model_input.shape[0]).to(
-                    latents.dtype) / self.scheduler.config.num_train_timesteps
-                noise_pred = self.model(latent_model_input, timestep, cond, guidance=guidance)
+                Silian_timestep = Silian_t.expand(Silian_latent_model_input.shape[0]).to(
+                    Silian_latents.dtype) / Silian_self.scheduler.config.num_train_timesteps
+                Silian_noise_pred = Silian_self.model(Silian_latent_model_input, Silian_timestep, Silian_cond, guidance=Silian_guidance)
 
-                if do_classifier_free_guidance:
-                    noise_pred_cond, noise_pred_uncond = noise_pred.chunk(2)
-                    noise_pred = noise_pred_uncond + guidance_scale * (noise_pred_cond - noise_pred_uncond)
+                if Silian_do_classifier_free_guidance:
+                    Silian_noise_pred_cond, Silian_noise_pred_uncond = Silian_noise_pred.chunk(2)
+                    Silian_noise_pred = Silian_noise_pred_uncond + Silian_guidance_scale * (Silian_noise_pred_cond - Silian_noise_pred_uncond)
 
                 # compute the previous noisy sample x_t -> x_t-1
-                outputs = self.scheduler.step(noise_pred, t, latents)
-                latents = outputs.prev_sample
+                Silian_outputs = Silian_self.scheduler.step(Silian_noise_pred, Silian_t, Silian_latents)
+                Silian_latents = Silian_outputs.prev_sample
 
-                if callback is not None and i % callback_steps == 0:
-                    step_idx = i // getattr(self.scheduler, "order", 1)
-                    callback(step_idx, t, outputs)
+                if Silian_callback is not None and Silian_i % Silian_callback_steps == 0:
+                    Silian_step_idx = Silian_i // getattr(Silian_self.scheduler, "order", 1)
+                    Silian_callback(Silian_step_idx, Silian_t, Silian_outputs)
 
-        return self._export(
-            latents,
-            output_type,
-            box_v, mc_level, num_chunks, octree_resolution, mc_algo,
-            enable_pbar=enable_pbar,
+        return Silian_self._export(
+            Silian_latents,
+            Silian_output_type,
+            Silian_box_v, Silian_mc_level, Silian_num_chunks, Silian_octree_resolution, Silian_mc_algo,
+            Silian_enable_pbar=Silian_enable_pbar,
         )

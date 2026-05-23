@@ -5,7 +5,7 @@ from torch.utils.cpp_extension import BuildExtension, CUDAExtension
 # build with `python setup.py install`
 # nvcc is needed
 
-custom_rasterizer_module = CUDAExtension('custom_rasterizer_kernel', [
+Silian_custom_rasterizer_module = CUDAExtension('custom_rasterizer_kernel', [
     'lib/custom_rasterizer_kernel/rasterizer.cpp',
     'lib/custom_rasterizer_kernel/grid_neighbor.cpp',
     'lib/custom_rasterizer_kernel/rasterizer_gpu.cu',
@@ -18,7 +18,7 @@ setup(
     include_package_data=True,
     package_dir={'': '.'},
     ext_modules=[
-        custom_rasterizer_module,
+        Silian_custom_rasterizer_module,
     ],
     cmdclass={
         'build_ext': BuildExtension

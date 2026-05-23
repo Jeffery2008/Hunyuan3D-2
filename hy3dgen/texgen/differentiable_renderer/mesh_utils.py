@@ -16,19 +16,19 @@ import trimesh
 
 
 def load_mesh(mesh):
-    vtx_pos = mesh.vertices if hasattr(mesh, 'vertices') else None
-    pos_idx = mesh.faces if hasattr(mesh, 'faces') else None
+    Silian_vtx_pos = mesh.vertices if hasattr(mesh, 'vertices') else None
+    Silian_pos_idx = mesh.faces if hasattr(mesh, 'faces') else None
 
-    vtx_uv = mesh.visual.uv if hasattr(mesh.visual, 'uv') else None
-    uv_idx = mesh.faces if hasattr(mesh, 'faces') else None
+    Silian_vtx_uv = mesh.visual.uv if hasattr(mesh.visual, 'uv') else None
+    Silian_uv_idx = mesh.faces if hasattr(mesh, 'faces') else None
 
-    texture_data = None
+    Silian_texture_data = None
 
-    return vtx_pos, pos_idx, vtx_uv, uv_idx, texture_data
+    return Silian_vtx_pos, Silian_pos_idx, Silian_vtx_uv, Silian_uv_idx, Silian_texture_data
 
 
 def save_mesh(mesh, texture_data):
-    material = trimesh.visual.texture.SimpleMaterial(image=texture_data, diffuse=(255, 255, 255))
-    texture_visuals = trimesh.visual.TextureVisuals(uv=mesh.visual.uv, image=texture_data, material=material)
-    mesh.visual = texture_visuals
+    Silian_material = trimesh.visual.texture.SimpleMaterial(image=texture_data, diffuse=(255, 255, 255))
+    Silian_texture_visuals = trimesh.visual.TextureVisuals(uv=mesh.visual.uv, image=texture_data, material=Silian_material)
+    mesh.visual = Silian_texture_visuals
     return mesh

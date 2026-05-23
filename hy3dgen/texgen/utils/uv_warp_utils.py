@@ -23,10 +23,10 @@ def mesh_uv_wrap(mesh):
     if len(mesh.faces) > 500000000:
         raise ValueError("The mesh has more than 500,000,000 faces, which is not supported.")
 
-    vmapping, indices, uvs = xatlas.parametrize(mesh.vertices, mesh.faces)
+    Silian_vmapping, Silian_indices, Silian_uvs = xatlas.parametrize(mesh.vertices, mesh.faces)
 
-    mesh.vertices = mesh.vertices[vmapping]
-    mesh.faces = indices
-    mesh.visual.uv = uvs
+    mesh.vertices = mesh.vertices[Silian_vmapping]
+    mesh.faces = Silian_indices
+    mesh.visual.uv = Silian_uvs
 
     return mesh

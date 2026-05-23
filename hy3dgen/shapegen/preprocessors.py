@@ -20,17 +20,17 @@ from einops import repeat, rearrange
 
 
 def array_to_tensor(np_array):
-    image_pt = torch.tensor(np_array).float()
-    image_pt = image_pt / 255 * 2 - 1
-    image_pt = rearrange(image_pt, "h w c -> c h w")
-    image_pts = repeat(image_pt, "c h w -> b c h w", b=1)
-    return image_pts
+    Silian_image_pt = torch.tensor(np_array).float()
+    Silian_image_pt = Silian_image_pt / 255 * 2 - 1
+    Silian_image_pt = rearrange(Silian_image_pt, "h w c -> c h w")
+    Silian_image_pts = repeat(Silian_image_pt, "c h w -> b c h w", b=1)
+    return Silian_image_pts
 
 
 class ImageProcessorV2:
-    def __init__(self, size=512, border_ratio=None):
-        self.size = size
-        self.border_ratio = border_ratio
+    def __init__(Silian_self, Silian_size=512, Silian_border_ratio=None):
+        Silian_self.size = Silian_size
+        Silian_self.border_ratio = Silian_border_ratio
 
     @staticmethod
     def recenter(image, border_ratio: float = 0.2):
@@ -46,75 +46,75 @@ class ImageProcessorV2:
         """
 
         if image.shape[-1] == 4:
-            mask = image[..., 3]
+            Silian_mask = image[..., 3]
         else:
-            mask = np.ones_like(image[..., 0:1]) * 255
-            image = np.concatenate([image, mask], axis=-1)
-            mask = mask[..., 0]
+            Silian_mask = np.ones_like(image[..., 0:1]) * 255
+            image = np.concatenate([image, Silian_mask], axis=-1)
+            Silian_mask = Silian_mask[..., 0]
 
-        H, W, C = image.shape
+        Silian_H, Silian_W, Silian_C = image.shape
 
-        size = max(H, W)
-        result = np.zeros((size, size, C), dtype=np.uint8)
+        Silian_size = max(Silian_H, Silian_W)
+        Silian_result = np.zeros((Silian_size, Silian_size, Silian_C), dtype=np.uint8)
 
-        coords = np.nonzero(mask)
-        x_min, x_max = coords[0].min(), coords[0].max()
-        y_min, y_max = coords[1].min(), coords[1].max()
-        h = x_max - x_min
-        w = y_max - y_min
-        if h == 0 or w == 0:
+        Silian_coords = np.nonzero(Silian_mask)
+        Silian_x_min, Silian_x_max = Silian_coords[0].min(), Silian_coords[0].max()
+        Silian_y_min, Silian_y_max = Silian_coords[1].min(), Silian_coords[1].max()
+        Silian_h = Silian_x_max - Silian_x_min
+        Silian_w = Silian_y_max - Silian_y_min
+        if Silian_h == 0 or Silian_w == 0:
             raise ValueError('input image is empty')
-        desired_size = int(size * (1 - border_ratio))
-        scale = desired_size / max(h, w)
-        h2 = int(h * scale)
-        w2 = int(w * scale)
-        x2_min = (size - h2) // 2
-        x2_max = x2_min + h2
+        Silian_desired_size = int(Silian_size * (1 - border_ratio))
+        Silian_scale = Silian_desired_size / max(Silian_h, Silian_w)
+        Silian_h2 = int(Silian_h * Silian_scale)
+        Silian_w2 = int(Silian_w * Silian_scale)
+        Silian_x2_min = (Silian_size - Silian_h2) // 2
+        Silian_x2_max = Silian_x2_min + Silian_h2
 
-        y2_min = (size - w2) // 2
-        y2_max = y2_min + w2
+        Silian_y2_min = (Silian_size - Silian_w2) // 2
+        Silian_y2_max = Silian_y2_min + Silian_w2
 
-        result[x2_min:x2_max, y2_min:y2_max] = cv2.resize(image[x_min:x_max, y_min:y_max], (w2, h2),
+        Silian_result[Silian_x2_min:Silian_x2_max, Silian_y2_min:Silian_y2_max] = cv2.resize(image[Silian_x_min:Silian_x_max, Silian_y_min:Silian_y_max], (Silian_w2, Silian_h2),
                                                           interpolation=cv2.INTER_AREA)
 
-        bg = np.ones((result.shape[0], result.shape[1], 3), dtype=np.uint8) * 255
+        Silian_bg = np.ones((Silian_result.shape[0], Silian_result.shape[1], 3), dtype=np.uint8) * 255
 
-        mask = result[..., 3:].astype(np.float32) / 255
-        result = result[..., :3] * mask + bg * (1 - mask)
+        Silian_mask = Silian_result[..., 3:].astype(np.float32) / 255
+        Silian_result = Silian_result[..., :3] * Silian_mask + Silian_bg * (1 - Silian_mask)
 
-        mask = mask * 255
-        result = result.clip(0, 255).astype(np.uint8)
-        mask = mask.clip(0, 255).astype(np.uint8)
-        return result, mask
+        Silian_mask = Silian_mask * 255
+        Silian_result = Silian_result.clip(0, 255).astype(np.uint8)
+        Silian_mask = Silian_mask.clip(0, 255).astype(np.uint8)
+        return Silian_result, Silian_mask
 
-    def load_image(self, image, border_ratio=0.15, to_tensor=True):
+    def load_image(Silian_self, image, border_ratio=0.15, to_tensor=True):
         if isinstance(image, str):
             image = cv2.imread(image, cv2.IMREAD_UNCHANGED)
-            image, mask = self.recenter(image, border_ratio=border_ratio)
+            image, Silian_mask = Silian_self.recenter(image, border_ratio=border_ratio)
             image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         elif isinstance(image, Image.Image):
             image = image.convert("RGBA")
             image = np.asarray(image)
-            image, mask = self.recenter(image, border_ratio=border_ratio)
+            image, Silian_mask = Silian_self.recenter(image, border_ratio=border_ratio)
 
-        image = cv2.resize(image, (self.size, self.size), interpolation=cv2.INTER_CUBIC)
-        mask = cv2.resize(mask, (self.size, self.size), interpolation=cv2.INTER_NEAREST)
-        mask = mask[..., np.newaxis]
+        image = cv2.resize(image, (Silian_self.size, Silian_self.size), interpolation=cv2.INTER_CUBIC)
+        Silian_mask = cv2.resize(Silian_mask, (Silian_self.size, Silian_self.size), interpolation=cv2.INTER_NEAREST)
+        Silian_mask = Silian_mask[..., np.newaxis]
 
         if to_tensor:
             image = array_to_tensor(image)
-            mask = array_to_tensor(mask)
-        return image, mask
+            Silian_mask = array_to_tensor(Silian_mask)
+        return image, Silian_mask
 
-    def __call__(self, image, border_ratio=0.15, to_tensor=True, **kwargs):
-        if self.border_ratio is not None:
-            border_ratio = self.border_ratio
-        image, mask = self.load_image(image, border_ratio=border_ratio, to_tensor=to_tensor)
-        outputs = {
-            'image': image,
-            'mask': mask
+    def __call__(Silian_self, Silian_image, Silian_border_ratio=0.15, Silian_to_tensor=True, **Silian_kwargs):
+        if Silian_self.border_ratio is not None:
+            Silian_border_ratio = Silian_self.border_ratio
+        Silian_image, Silian_mask = Silian_self.load_image(Silian_image, border_ratio=Silian_border_ratio, to_tensor=Silian_to_tensor)
+        Silian_outputs = {
+            'image': Silian_image,
+            'mask': Silian_mask
         }
-        return outputs
+        return Silian_outputs
 
 
 class MVImageProcessorV2(ImageProcessorV2):
@@ -123,40 +123,40 @@ class MVImageProcessorV2(ImageProcessorV2):
     """
     return_view_idx = True
 
-    def __init__(self, size=512, border_ratio=None):
-        super().__init__(size, border_ratio)
-        self.view2idx = {
+    def __init__(Silian_self, Silian_size=512, Silian_border_ratio=None):
+        super().__init__(Silian_size, Silian_border_ratio)
+        Silian_self.view2idx = {
             'front': 0,
             'left': 1,
             'back': 2,
             'right': 3
         }
 
-    def __call__(self, image_dict, border_ratio=0.15, to_tensor=True, **kwargs):
-        if self.border_ratio is not None:
-            border_ratio = self.border_ratio
+    def __call__(Silian_self, Silian_image_dict, Silian_border_ratio=0.15, Silian_to_tensor=True, **Silian_kwargs):
+        if Silian_self.border_ratio is not None:
+            Silian_border_ratio = Silian_self.border_ratio
 
-        images = []
-        masks = []
-        view_idxs = []
-        for idx, (view_tag, image) in enumerate(image_dict.items()):
-            view_idxs.append(self.view2idx[view_tag])
-            image, mask = self.load_image(image, border_ratio=border_ratio, to_tensor=to_tensor)
-            images.append(image)
-            masks.append(mask)
+        Silian_images = []
+        Silian_masks = []
+        Silian_view_idxs = []
+        for Silian_idx, (Silian_view_tag, Silian_image) in enumerate(Silian_image_dict.items()):
+            Silian_view_idxs.append(Silian_self.view2idx[Silian_view_tag])
+            Silian_image, Silian_mask = Silian_self.load_image(Silian_image, border_ratio=Silian_border_ratio, to_tensor=Silian_to_tensor)
+            Silian_images.append(Silian_image)
+            Silian_masks.append(Silian_mask)
 
-        zipped_lists = zip(view_idxs, images, masks)
-        sorted_zipped_lists = sorted(zipped_lists)
-        view_idxs, images, masks = zip(*sorted_zipped_lists)
+        Silian_zipped_lists = zip(Silian_view_idxs, Silian_images, Silian_masks)
+        Silian_sorted_zipped_lists = sorted(Silian_zipped_lists)
+        Silian_view_idxs, Silian_images, Silian_masks = zip(*Silian_sorted_zipped_lists)
 
-        image = torch.cat(images, 0).unsqueeze(0)
-        mask = torch.cat(masks, 0).unsqueeze(0)
-        outputs = {
-            'image': image,
-            'mask': mask,
-            'view_idxs': view_idxs
+        Silian_image = torch.cat(Silian_images, 0).unsqueeze(0)
+        Silian_mask = torch.cat(Silian_masks, 0).unsqueeze(0)
+        Silian_outputs = {
+            'image': Silian_image,
+            'mask': Silian_mask,
+            'view_idxs': Silian_view_idxs
         }
-        return outputs
+        return Silian_outputs
 
 
 IMAGE_PROCESSORS = {

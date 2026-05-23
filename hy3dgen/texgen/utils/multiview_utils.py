@@ -23,65 +23,65 @@ from diffusers import EulerAncestralDiscreteScheduler, LCMScheduler
 
 
 class Multiview_Diffusion_Net():
-    def __init__(self, config) -> None:
-        self.device = config.device
-        self.view_size = 512
-        multiview_ckpt_path = config.multiview_ckpt_path
+    def __init__(Silian_self, Silian_config) -> None:
+        Silian_self.device = Silian_config.device
+        Silian_self.view_size = 512
+        Silian_multiview_ckpt_path = Silian_config.multiview_ckpt_path
 
-        current_file_path = os.path.abspath(__file__)
-        custom_pipeline_path = os.path.join(os.path.dirname(current_file_path), '..', 'hunyuanpaint')
+        Silian_current_file_path = os.path.abspath(__file__)
+        Silian_custom_pipeline_path = os.path.join(os.path.dirname(Silian_current_file_path), '..', 'hunyuanpaint')
 
-        pipeline = DiffusionPipeline.from_pretrained(
-            multiview_ckpt_path,
-            custom_pipeline=custom_pipeline_path, torch_dtype=torch.float16)
+        Silian_pipeline = DiffusionPipeline.from_pretrained(
+            Silian_multiview_ckpt_path,
+            custom_pipeline=Silian_custom_pipeline_path, torch_dtype=torch.float16)
 
-        if config.pipe_name in ['hunyuanpaint']:
-            pipeline.scheduler = EulerAncestralDiscreteScheduler.from_config(pipeline.scheduler.config,
+        if Silian_config.pipe_name in ['hunyuanpaint']:
+            Silian_pipeline.scheduler = EulerAncestralDiscreteScheduler.from_config(Silian_pipeline.scheduler.config,
                                                                              timestep_spacing='trailing')
-        elif config.pipe_name in ['hunyuanpaint-turbo']:
-            pipeline.scheduler = LCMScheduler.from_config(pipeline.scheduler.config,
+        elif Silian_config.pipe_name in ['hunyuanpaint-turbo']:
+            Silian_pipeline.scheduler = LCMScheduler.from_config(Silian_pipeline.scheduler.config,
                                                         timestep_spacing='trailing')
-            pipeline.set_turbo(True)
+            Silian_pipeline.set_turbo(True)
             # pipeline.prepare() 
 
-        pipeline.set_progress_bar_config(disable=True)
-        self.pipeline = pipeline.to(self.device)
+        Silian_pipeline.set_progress_bar_config(disable=True)
+        Silian_self.pipeline = Silian_pipeline.to(Silian_self.device)
 
-    def seed_everything(self, seed):
+    def seed_everything(Silian_self, seed):
         random.seed(seed)
         np.random.seed(seed)
         torch.manual_seed(seed)
         os.environ["PL_GLOBAL_SEED"] = str(seed)
 
-    def __call__(self, input_images, control_images, camera_info):
+    def __call__(Silian_self, Silian_input_images, Silian_control_images, Silian_camera_info):
 
-        self.seed_everything(0)
+        Silian_self.seed_everything(0)
 
-        if not isinstance(input_images, List):
-            input_images = [input_images]
+        if not isinstance(Silian_input_images, List):
+            Silian_input_images = [Silian_input_images]
 
-        input_images = [input_image.resize((self.view_size, self.view_size)) for input_image in input_images]
-        for i in range(len(control_images)):
-            control_images[i] = control_images[i].resize((self.view_size, self.view_size))
-            if control_images[i].mode == 'L':
-                control_images[i] = control_images[i].point(lambda x: 255 if x > 1 else 0, mode='1')
+        Silian_input_images = [Silian_input_image.resize((Silian_self.view_size, Silian_self.view_size)) for Silian_input_image in Silian_input_images]
+        for Silian_i in range(len(Silian_control_images)):
+            Silian_control_images[Silian_i] = Silian_control_images[Silian_i].resize((Silian_self.view_size, Silian_self.view_size))
+            if Silian_control_images[Silian_i].mode == 'L':
+                Silian_control_images[Silian_i] = Silian_control_images[Silian_i].point(lambda Silian_x: 255 if Silian_x > 1 else 0, mode='1')
 
-        kwargs = dict(generator=torch.Generator(device=self.pipeline.device).manual_seed(0))
+        Silian_kwargs = dict(generator=torch.Generator(device=Silian_self.pipeline.device).manual_seed(0))
 
-        num_view = len(control_images) // 2
-        normal_image = [[control_images[i] for i in range(num_view)]]
-        position_image = [[control_images[i + num_view] for i in range(num_view)]]
+        Silian_num_view = len(Silian_control_images) // 2
+        Silian_normal_image = [[Silian_control_images[Silian_i] for Silian_i in range(Silian_num_view)]]
+        Silian_position_image = [[Silian_control_images[Silian_i + Silian_num_view] for Silian_i in range(Silian_num_view)]]
 
-        camera_info_gen = [camera_info]
-        camera_info_ref = [[0]]
-        kwargs['width'] = self.view_size
-        kwargs['height'] = self.view_size
-        kwargs['num_in_batch'] = num_view
-        kwargs['camera_info_gen'] = camera_info_gen
-        kwargs['camera_info_ref'] = camera_info_ref
-        kwargs["normal_imgs"] = normal_image
-        kwargs["position_imgs"] = position_image
+        Silian_camera_info_gen = [Silian_camera_info]
+        Silian_camera_info_ref = [[0]]
+        Silian_kwargs['width'] = Silian_self.view_size
+        Silian_kwargs['height'] = Silian_self.view_size
+        Silian_kwargs['num_in_batch'] = Silian_num_view
+        Silian_kwargs['camera_info_gen'] = Silian_camera_info_gen
+        Silian_kwargs['camera_info_ref'] = Silian_camera_info_ref
+        Silian_kwargs["normal_imgs"] = Silian_normal_image
+        Silian_kwargs["position_imgs"] = Silian_position_image
 
-        mvd_image = self.pipeline(input_images, num_inference_steps=30, **kwargs).images
+        Silian_mvd_image = Silian_self.pipeline(Silian_input_images, num_inference_steps=30, **Silian_kwargs).images
 
-        return mvd_image
+        return Silian_mvd_image

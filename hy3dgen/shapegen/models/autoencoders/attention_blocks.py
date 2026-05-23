@@ -24,14 +24,14 @@ from torch import Tensor
 from .attention_processors import CrossAttentionProcessor
 from ...utils import logger
 
-scaled_dot_product_attention = nn.functional.scaled_dot_product_attention
+Silian_scaled_dot_product_attention = nn.functional.scaled_dot_product_attention
 
 if os.environ.get('USE_SAGEATTN', '0') == '1':
     try:
         from sageattention import sageattn
     except ImportError:
         raise ImportError('Please install the package "sageattention" to use this USE_SAGEATTN.')
-    scaled_dot_product_attention = sageattn
+    Silian_scaled_dot_product_attention = sageattn
 
 
 class FourierEmbedder(nn.Module):
@@ -71,46 +71,46 @@ class FourierEmbedder(nn.Module):
 
     """
 
-    def __init__(self,
-                 num_freqs: int = 6,
-                 logspace: bool = True,
-                 input_dim: int = 3,
-                 include_input: bool = True,
-                 include_pi: bool = True) -> None:
+    def __init__(Silian_self,
+                 Silian_num_freqs: int = 6,
+                 Silian_logspace: bool = True,
+                 Silian_input_dim: int = 3,
+                 Silian_include_input: bool = True,
+                 Silian_include_pi: bool = True) -> None:
 
         """The initialization"""
 
         super().__init__()
 
-        if logspace:
-            frequencies = 2.0 ** torch.arange(
-                num_freqs,
+        if Silian_logspace:
+            Silian_frequencies = 2.0 ** torch.arange(
+                Silian_num_freqs,
                 dtype=torch.float32
             )
         else:
-            frequencies = torch.linspace(
+            Silian_frequencies = torch.linspace(
                 1.0,
-                2.0 ** (num_freqs - 1),
-                num_freqs,
+                2.0 ** (Silian_num_freqs - 1),
+                Silian_num_freqs,
                 dtype=torch.float32
             )
 
-        if include_pi:
-            frequencies *= torch.pi
+        if Silian_include_pi:
+            Silian_frequencies *= torch.pi
 
-        self.register_buffer("frequencies", frequencies, persistent=False)
-        self.include_input = include_input
-        self.num_freqs = num_freqs
+        Silian_self.register_buffer("frequencies", Silian_frequencies, persistent=False)
+        Silian_self.include_input = Silian_include_input
+        Silian_self.num_freqs = Silian_num_freqs
 
-        self.out_dim = self.get_dims(input_dim)
+        Silian_self.out_dim = Silian_self.get_dims(Silian_input_dim)
 
-    def get_dims(self, input_dim):
-        temp = 1 if self.include_input or self.num_freqs == 0 else 0
-        out_dim = input_dim * (self.num_freqs * 2 + temp)
+    def get_dims(Silian_self, input_dim):
+        Silian_temp = 1 if Silian_self.include_input or Silian_self.num_freqs == 0 else 0
+        Silian_out_dim = input_dim * (Silian_self.num_freqs * 2 + Silian_temp)
 
-        return out_dim
+        return Silian_out_dim
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(Silian_self, x: torch.Tensor) -> torch.Tensor:
         """ Forward process.
 
         Args:
@@ -121,12 +121,12 @@ class FourierEmbedder(nn.Module):
                 where temp is 1 if include_input is True and 0 otherwise.
         """
 
-        if self.num_freqs > 0:
-            embed = (x[..., None].contiguous() * self.frequencies).view(*x.shape[:-1], -1)
-            if self.include_input:
-                return torch.cat((x, embed.sin(), embed.cos()), dim=-1)
+        if Silian_self.num_freqs > 0:
+            Silian_embed = (x[..., None].contiguous() * Silian_self.frequencies).view(*x.shape[:-1], -1)
+            if Silian_self.include_input:
+                return torch.cat((x, Silian_embed.sin(), Silian_embed.cos()), dim=-1)
             else:
-                return torch.cat((embed.sin(), embed.cos()), dim=-1)
+                return torch.cat((Silian_embed.sin(), Silian_embed.cos()), dim=-1)
         else:
             return x
 
@@ -135,12 +135,12 @@ class DropPath(nn.Module):
     """Drop paths (Stochastic Depth) per sample  (when applied in main path of residual blocks).
     """
 
-    def __init__(self, drop_prob: float = 0., scale_by_keep: bool = True):
-        super(DropPath, self).__init__()
-        self.drop_prob = drop_prob
-        self.scale_by_keep = scale_by_keep
+    def __init__(Silian_self, Silian_drop_prob: float = 0., Silian_scale_by_keep: bool = True):
+        super(DropPath, Silian_self).__init__()
+        Silian_self.drop_prob = Silian_drop_prob
+        Silian_self.scale_by_keep = Silian_scale_by_keep
 
-    def forward(self, x):
+    def forward(Silian_self, x):
         """Drop paths (Stochastic Depth) per sample (when applied in main path of residual blocks).
 
         This is the same as the DropConnect impl I created for EfficientNet, etc networks, however,
@@ -150,14 +150,14 @@ class DropPath(nn.Module):
         'survival rate' as the argument.
 
         """
-        if self.drop_prob == 0. or not self.training:
+        if Silian_self.drop_prob == 0. or not Silian_self.training:
             return x
-        keep_prob = 1 - self.drop_prob
-        shape = (x.shape[0],) + (1,) * (x.ndim - 1)  # work with diff dim tensors, not just 2D ConvNets
-        random_tensor = x.new_empty(shape).bernoulli_(keep_prob)
-        if keep_prob > 0.0 and self.scale_by_keep:
-            random_tensor.div_(keep_prob)
-        return x * random_tensor
+        Silian_keep_prob = 1 - Silian_self.drop_prob
+        Silian_shape = (x.shape[0],) + (1,) * (x.ndim - 1)  # work with diff dim tensors, not just 2D ConvNets
+        Silian_random_tensor = x.new_empty(Silian_shape).bernoulli_(Silian_keep_prob)
+        if Silian_keep_prob > 0.0 and Silian_self.scale_by_keep:
+            Silian_random_tensor.div_(Silian_keep_prob)
+        return x * Silian_random_tensor
 
     def extra_repr(self):
         return f'drop_prob={round(self.drop_prob, 3):0.3f}'
@@ -165,333 +165,333 @@ class DropPath(nn.Module):
 
 class MLP(nn.Module):
     def __init__(
-        self, *,
-        width: int,
-        expand_ratio: int = 4,
-        output_width: int = None,
-        drop_path_rate: float = 0.0
+        Silian_self, *,
+        Silian_width: int,
+        Silian_expand_ratio: int = 4,
+        Silian_output_width: int = None,
+        Silian_drop_path_rate: float = 0.0
     ):
         super().__init__()
-        self.width = width
-        self.c_fc = nn.Linear(width, width * expand_ratio)
-        self.c_proj = nn.Linear(width * expand_ratio, output_width if output_width is not None else width)
-        self.gelu = nn.GELU()
-        self.drop_path = DropPath(drop_path_rate) if drop_path_rate > 0. else nn.Identity()
+        Silian_self.width = Silian_width
+        Silian_self.c_fc = nn.Linear(Silian_width, Silian_width * Silian_expand_ratio)
+        Silian_self.c_proj = nn.Linear(Silian_width * Silian_expand_ratio, Silian_output_width if Silian_output_width is not None else Silian_width)
+        Silian_self.gelu = nn.GELU()
+        Silian_self.drop_path = DropPath(Silian_drop_path_rate) if Silian_drop_path_rate > 0. else nn.Identity()
 
-    def forward(self, x):
-        return self.drop_path(self.c_proj(self.gelu(self.c_fc(x))))
+    def forward(Silian_self, x):
+        return Silian_self.drop_path(Silian_self.c_proj(Silian_self.gelu(Silian_self.c_fc(x))))
 
 
 class QKVMultiheadCrossAttention(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        heads: int,
-        n_data: Optional[int] = None,
-        width=None,
-        qk_norm=False,
-        norm_layer=nn.LayerNorm
+        Silian_heads: int,
+        Silian_n_data: Optional[int] = None,
+        Silian_width=None,
+        Silian_qk_norm=False,
+        Silian_norm_layer=nn.LayerNorm
     ):
         super().__init__()
-        self.heads = heads
-        self.n_data = n_data
-        self.q_norm = norm_layer(width // heads, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(width // heads, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
+        Silian_self.heads = Silian_heads
+        Silian_self.n_data = Silian_n_data
+        Silian_self.q_norm = Silian_norm_layer(Silian_width // Silian_heads, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+        Silian_self.k_norm = Silian_norm_layer(Silian_width // Silian_heads, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
 
-        self.attn_processor = CrossAttentionProcessor()
+        Silian_self.attn_processor = CrossAttentionProcessor()
 
-    def forward(self, q, kv):
-        _, n_ctx, _ = q.shape
-        bs, n_data, width = kv.shape
-        attn_ch = width // self.heads // 2
-        q = q.view(bs, n_ctx, self.heads, -1)
-        kv = kv.view(bs, n_data, self.heads, -1)
-        k, v = torch.split(kv, attn_ch, dim=-1)
+    def forward(Silian_self, q, kv):
+        _, Silian_n_ctx, _ = q.shape
+        Silian_bs, Silian_n_data, Silian_width = kv.shape
+        Silian_attn_ch = Silian_width // Silian_self.heads // 2
+        q = q.view(Silian_bs, Silian_n_ctx, Silian_self.heads, -1)
+        kv = kv.view(Silian_bs, Silian_n_data, Silian_self.heads, -1)
+        Silian_k, Silian_v = torch.split(kv, Silian_attn_ch, dim=-1)
 
-        q = self.q_norm(q)
-        k = self.k_norm(k)
-        q, k, v = map(lambda t: rearrange(t, 'b n h d -> b h n d', h=self.heads), (q, k, v))
-        out = self.attn_processor(self, q, k, v)
-        out = out.transpose(1, 2).reshape(bs, n_ctx, -1)
-        return out
+        q = Silian_self.q_norm(q)
+        Silian_k = Silian_self.k_norm(Silian_k)
+        q, Silian_k, Silian_v = map(lambda Silian_t: rearrange(Silian_t, 'b n h d -> b h n d', h=Silian_self.heads), (q, Silian_k, Silian_v))
+        Silian_out = Silian_self.attn_processor(Silian_self, q, Silian_k, Silian_v)
+        Silian_out = Silian_out.transpose(1, 2).reshape(Silian_bs, Silian_n_ctx, -1)
+        return Silian_out
 
 
 class MultiheadCrossAttention(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        width: int,
-        heads: int,
-        qkv_bias: bool = True,
-        n_data: Optional[int] = None,
-        data_width: Optional[int] = None,
-        norm_layer=nn.LayerNorm,
-        qk_norm: bool = False,
-        kv_cache: bool = False,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_qkv_bias: bool = True,
+        Silian_n_data: Optional[int] = None,
+        Silian_data_width: Optional[int] = None,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_qk_norm: bool = False,
+        Silian_kv_cache: bool = False,
     ):
         super().__init__()
-        self.n_data = n_data
-        self.width = width
-        self.heads = heads
-        self.data_width = width if data_width is None else data_width
-        self.c_q = nn.Linear(width, width, bias=qkv_bias)
-        self.c_kv = nn.Linear(self.data_width, width * 2, bias=qkv_bias)
-        self.c_proj = nn.Linear(width, width)
-        self.attention = QKVMultiheadCrossAttention(
-            heads=heads,
-            n_data=n_data,
-            width=width,
-            norm_layer=norm_layer,
-            qk_norm=qk_norm
+        Silian_self.n_data = Silian_n_data
+        Silian_self.width = Silian_width
+        Silian_self.heads = Silian_heads
+        Silian_self.data_width = Silian_width if Silian_data_width is None else Silian_data_width
+        Silian_self.c_q = nn.Linear(Silian_width, Silian_width, bias=Silian_qkv_bias)
+        Silian_self.c_kv = nn.Linear(Silian_self.data_width, Silian_width * 2, bias=Silian_qkv_bias)
+        Silian_self.c_proj = nn.Linear(Silian_width, Silian_width)
+        Silian_self.attention = QKVMultiheadCrossAttention(
+            Silian_heads=Silian_heads,
+            Silian_n_data=Silian_n_data,
+            Silian_width=Silian_width,
+            Silian_norm_layer=Silian_norm_layer,
+            Silian_qk_norm=Silian_qk_norm
         )
-        self.kv_cache = kv_cache
-        self.data = None
+        Silian_self.kv_cache = Silian_kv_cache
+        Silian_self.data = None
 
-    def forward(self, x, data):
-        x = self.c_q(x)
-        if self.kv_cache:
-            if self.data is None:
-                self.data = self.c_kv(data)
+    def forward(Silian_self, x, data):
+        x = Silian_self.c_q(x)
+        if Silian_self.kv_cache:
+            if Silian_self.data is None:
+                Silian_self.data = Silian_self.c_kv(data)
                 logger.info('Save kv cache,this should be called only once for one mesh')
-            data = self.data
+            data = Silian_self.data
         else:
-            data = self.c_kv(data)
-        x = self.attention(x, data)
-        x = self.c_proj(x)
+            data = Silian_self.c_kv(data)
+        x = Silian_self.attention(x, data)
+        x = Silian_self.c_proj(x)
         return x
 
 
 class ResidualCrossAttentionBlock(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        n_data: Optional[int] = None,
-        width: int,
-        heads: int,
-        mlp_expand_ratio: int = 4,
-        data_width: Optional[int] = None,
-        qkv_bias: bool = True,
-        norm_layer=nn.LayerNorm,
-        qk_norm: bool = False
+        Silian_n_data: Optional[int] = None,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_mlp_expand_ratio: int = 4,
+        Silian_data_width: Optional[int] = None,
+        Silian_qkv_bias: bool = True,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_qk_norm: bool = False
     ):
         super().__init__()
 
-        if data_width is None:
-            data_width = width
+        if Silian_data_width is None:
+            Silian_data_width = Silian_width
 
-        self.attn = MultiheadCrossAttention(
-            n_data=n_data,
-            width=width,
-            heads=heads,
-            data_width=data_width,
-            qkv_bias=qkv_bias,
-            norm_layer=norm_layer,
-            qk_norm=qk_norm
+        Silian_self.attn = MultiheadCrossAttention(
+            Silian_n_data=Silian_n_data,
+            Silian_width=Silian_width,
+            Silian_heads=Silian_heads,
+            Silian_data_width=Silian_data_width,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_norm_layer=Silian_norm_layer,
+            Silian_qk_norm=Silian_qk_norm
         )
-        self.ln_1 = norm_layer(width, elementwise_affine=True, eps=1e-6)
-        self.ln_2 = norm_layer(data_width, elementwise_affine=True, eps=1e-6)
-        self.ln_3 = norm_layer(width, elementwise_affine=True, eps=1e-6)
-        self.mlp = MLP(width=width, expand_ratio=mlp_expand_ratio)
+        Silian_self.ln_1 = Silian_norm_layer(Silian_width, elementwise_affine=True, eps=1e-6)
+        Silian_self.ln_2 = Silian_norm_layer(Silian_data_width, elementwise_affine=True, eps=1e-6)
+        Silian_self.ln_3 = Silian_norm_layer(Silian_width, elementwise_affine=True, eps=1e-6)
+        Silian_self.mlp = MLP(Silian_width=Silian_width, Silian_expand_ratio=Silian_mlp_expand_ratio)
 
-    def forward(self, x: torch.Tensor, data: torch.Tensor):
-        x = x + self.attn(self.ln_1(x), self.ln_2(data))
-        x = x + self.mlp(self.ln_3(x))
+    def forward(Silian_self, x: torch.Tensor, data: torch.Tensor):
+        x = x + Silian_self.attn(Silian_self.ln_1(x), Silian_self.ln_2(data))
+        x = x + Silian_self.mlp(Silian_self.ln_3(x))
         return x
 
 
 class QKVMultiheadAttention(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        heads: int,
-        n_ctx: int,
-        width=None,
-        qk_norm=False,
-        norm_layer=nn.LayerNorm
+        Silian_heads: int,
+        Silian_n_ctx: int,
+        Silian_width=None,
+        Silian_qk_norm=False,
+        Silian_norm_layer=nn.LayerNorm
     ):
         super().__init__()
-        self.heads = heads
-        self.n_ctx = n_ctx
-        self.q_norm = norm_layer(width // heads, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
-        self.k_norm = norm_layer(width // heads, elementwise_affine=True, eps=1e-6) if qk_norm else nn.Identity()
+        Silian_self.heads = Silian_heads
+        Silian_self.n_ctx = Silian_n_ctx
+        Silian_self.q_norm = Silian_norm_layer(Silian_width // Silian_heads, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
+        Silian_self.k_norm = Silian_norm_layer(Silian_width // Silian_heads, elementwise_affine=True, eps=1e-6) if Silian_qk_norm else nn.Identity()
 
-    def forward(self, qkv):
-        bs, n_ctx, width = qkv.shape
-        attn_ch = width // self.heads // 3
-        qkv = qkv.view(bs, n_ctx, self.heads, -1)
-        q, k, v = torch.split(qkv, attn_ch, dim=-1)
+    def forward(Silian_self, qkv):
+        Silian_bs, Silian_n_ctx, Silian_width = qkv.shape
+        Silian_attn_ch = Silian_width // Silian_self.heads // 3
+        qkv = qkv.view(Silian_bs, Silian_n_ctx, Silian_self.heads, -1)
+        Silian_q, Silian_k, Silian_v = torch.split(qkv, Silian_attn_ch, dim=-1)
 
-        q = self.q_norm(q)
-        k = self.k_norm(k)
+        Silian_q = Silian_self.q_norm(Silian_q)
+        Silian_k = Silian_self.k_norm(Silian_k)
 
-        q, k, v = map(lambda t: rearrange(t, 'b n h d -> b h n d', h=self.heads), (q, k, v))
-        out = scaled_dot_product_attention(q, k, v).transpose(1, 2).reshape(bs, n_ctx, -1)
-        return out
+        Silian_q, Silian_k, Silian_v = map(lambda Silian_t: rearrange(Silian_t, 'b n h d -> b h n d', h=Silian_self.heads), (Silian_q, Silian_k, Silian_v))
+        Silian_out = Silian_scaled_dot_product_attention(Silian_q, Silian_k, Silian_v).transpose(1, 2).reshape(Silian_bs, Silian_n_ctx, -1)
+        return Silian_out
 
 
 class MultiheadAttention(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        n_ctx: int,
-        width: int,
-        heads: int,
-        qkv_bias: bool,
-        norm_layer=nn.LayerNorm,
-        qk_norm: bool = False,
-        drop_path_rate: float = 0.0
+        Silian_n_ctx: int,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_qkv_bias: bool,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_qk_norm: bool = False,
+        Silian_drop_path_rate: float = 0.0
     ):
         super().__init__()
-        self.n_ctx = n_ctx
-        self.width = width
-        self.heads = heads
-        self.c_qkv = nn.Linear(width, width * 3, bias=qkv_bias)
-        self.c_proj = nn.Linear(width, width)
-        self.attention = QKVMultiheadAttention(
-            heads=heads,
-            n_ctx=n_ctx,
-            width=width,
-            norm_layer=norm_layer,
-            qk_norm=qk_norm
+        Silian_self.n_ctx = Silian_n_ctx
+        Silian_self.width = Silian_width
+        Silian_self.heads = Silian_heads
+        Silian_self.c_qkv = nn.Linear(Silian_width, Silian_width * 3, bias=Silian_qkv_bias)
+        Silian_self.c_proj = nn.Linear(Silian_width, Silian_width)
+        Silian_self.attention = QKVMultiheadAttention(
+            Silian_heads=Silian_heads,
+            Silian_n_ctx=Silian_n_ctx,
+            Silian_width=Silian_width,
+            Silian_norm_layer=Silian_norm_layer,
+            Silian_qk_norm=Silian_qk_norm
         )
-        self.drop_path = DropPath(drop_path_rate) if drop_path_rate > 0. else nn.Identity()
+        Silian_self.drop_path = DropPath(Silian_drop_path_rate) if Silian_drop_path_rate > 0. else nn.Identity()
 
-    def forward(self, x):
-        x = self.c_qkv(x)
-        x = self.attention(x)
-        x = self.drop_path(self.c_proj(x))
+    def forward(Silian_self, x):
+        x = Silian_self.c_qkv(x)
+        x = Silian_self.attention(x)
+        x = Silian_self.drop_path(Silian_self.c_proj(x))
         return x
 
 
 class ResidualAttentionBlock(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        n_ctx: int,
-        width: int,
-        heads: int,
-        qkv_bias: bool = True,
-        norm_layer=nn.LayerNorm,
-        qk_norm: bool = False,
-        drop_path_rate: float = 0.0,
+        Silian_n_ctx: int,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_qkv_bias: bool = True,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_qk_norm: bool = False,
+        Silian_drop_path_rate: float = 0.0,
     ):
         super().__init__()
-        self.attn = MultiheadAttention(
-            n_ctx=n_ctx,
-            width=width,
-            heads=heads,
-            qkv_bias=qkv_bias,
-            norm_layer=norm_layer,
-            qk_norm=qk_norm,
-            drop_path_rate=drop_path_rate
+        Silian_self.attn = MultiheadAttention(
+            Silian_n_ctx=Silian_n_ctx,
+            Silian_width=Silian_width,
+            Silian_heads=Silian_heads,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_norm_layer=Silian_norm_layer,
+            Silian_qk_norm=Silian_qk_norm,
+            Silian_drop_path_rate=Silian_drop_path_rate
         )
-        self.ln_1 = norm_layer(width, elementwise_affine=True, eps=1e-6)
-        self.mlp = MLP(width=width, drop_path_rate=drop_path_rate)
-        self.ln_2 = norm_layer(width, elementwise_affine=True, eps=1e-6)
+        Silian_self.ln_1 = Silian_norm_layer(Silian_width, elementwise_affine=True, eps=1e-6)
+        Silian_self.mlp = MLP(Silian_width=Silian_width, Silian_drop_path_rate=Silian_drop_path_rate)
+        Silian_self.ln_2 = Silian_norm_layer(Silian_width, elementwise_affine=True, eps=1e-6)
 
-    def forward(self, x: torch.Tensor):
-        x = x + self.attn(self.ln_1(x))
-        x = x + self.mlp(self.ln_2(x))
+    def forward(Silian_self, x: torch.Tensor):
+        x = x + Silian_self.attn(Silian_self.ln_1(x))
+        x = x + Silian_self.mlp(Silian_self.ln_2(x))
         return x
 
 
 class Transformer(nn.Module):
     def __init__(
-        self,
+        Silian_self,
         *,
-        n_ctx: int,
-        width: int,
-        layers: int,
-        heads: int,
-        qkv_bias: bool = True,
-        norm_layer=nn.LayerNorm,
-        qk_norm: bool = False,
-        drop_path_rate: float = 0.0
+        Silian_n_ctx: int,
+        Silian_width: int,
+        Silian_layers: int,
+        Silian_heads: int,
+        Silian_qkv_bias: bool = True,
+        Silian_norm_layer=nn.LayerNorm,
+        Silian_qk_norm: bool = False,
+        Silian_drop_path_rate: float = 0.0
     ):
         super().__init__()
-        self.n_ctx = n_ctx
-        self.width = width
-        self.layers = layers
-        self.resblocks = nn.ModuleList(
+        Silian_self.n_ctx = Silian_n_ctx
+        Silian_self.width = Silian_width
+        Silian_self.layers = Silian_layers
+        Silian_self.resblocks = nn.ModuleList(
             [
                 ResidualAttentionBlock(
-                    n_ctx=n_ctx,
-                    width=width,
-                    heads=heads,
-                    qkv_bias=qkv_bias,
-                    norm_layer=norm_layer,
-                    qk_norm=qk_norm,
-                    drop_path_rate=drop_path_rate
+                    Silian_n_ctx=Silian_n_ctx,
+                    Silian_width=Silian_width,
+                    Silian_heads=Silian_heads,
+                    Silian_qkv_bias=Silian_qkv_bias,
+                    Silian_norm_layer=Silian_norm_layer,
+                    Silian_qk_norm=Silian_qk_norm,
+                    Silian_drop_path_rate=Silian_drop_path_rate
                 )
-                for _ in range(layers)
+                for _ in range(Silian_layers)
             ]
         )
 
-    def forward(self, x: torch.Tensor):
-        for block in self.resblocks:
-            x = block(x)
+    def forward(Silian_self, x: torch.Tensor):
+        for Silian_block in Silian_self.resblocks:
+            x = Silian_block(x)
         return x
 
 
 class CrossAttentionDecoder(nn.Module):
 
     def __init__(
-        self,
+        Silian_self,
         *,
-        num_latents: int,
-        out_channels: int,
-        fourier_embedder: FourierEmbedder,
-        width: int,
-        heads: int,
-        mlp_expand_ratio: int = 4,
-        downsample_ratio: int = 1,
-        enable_ln_post: bool = True,
-        qkv_bias: bool = True,
-        qk_norm: bool = False,
-        label_type: str = "binary"
+        Silian_num_latents: int,
+        Silian_out_channels: int,
+        Silian_fourier_embedder: FourierEmbedder,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_mlp_expand_ratio: int = 4,
+        Silian_downsample_ratio: int = 1,
+        Silian_enable_ln_post: bool = True,
+        Silian_qkv_bias: bool = True,
+        Silian_qk_norm: bool = False,
+        Silian_label_type: str = "binary"
     ):
         super().__init__()
 
-        self.enable_ln_post = enable_ln_post
-        self.fourier_embedder = fourier_embedder
-        self.downsample_ratio = downsample_ratio
-        self.query_proj = nn.Linear(self.fourier_embedder.out_dim, width)
-        if self.downsample_ratio != 1:
-            self.latents_proj = nn.Linear(width * downsample_ratio, width)
-        if self.enable_ln_post == False:
-            qk_norm = False
-        self.cross_attn_decoder = ResidualCrossAttentionBlock(
-            n_data=num_latents,
-            width=width,
-            mlp_expand_ratio=mlp_expand_ratio,
-            heads=heads,
-            qkv_bias=qkv_bias,
-            qk_norm=qk_norm
+        Silian_self.enable_ln_post = Silian_enable_ln_post
+        Silian_self.fourier_embedder = Silian_fourier_embedder
+        Silian_self.downsample_ratio = Silian_downsample_ratio
+        Silian_self.query_proj = nn.Linear(Silian_self.fourier_embedder.out_dim, Silian_width)
+        if Silian_self.downsample_ratio != 1:
+            Silian_self.latents_proj = nn.Linear(Silian_width * Silian_downsample_ratio, Silian_width)
+        if Silian_self.enable_ln_post == False:
+            Silian_qk_norm = False
+        Silian_self.cross_attn_decoder = ResidualCrossAttentionBlock(
+            Silian_n_data=Silian_num_latents,
+            Silian_width=Silian_width,
+            Silian_mlp_expand_ratio=Silian_mlp_expand_ratio,
+            Silian_heads=Silian_heads,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_qk_norm=Silian_qk_norm
         )
 
-        if self.enable_ln_post:
-            self.ln_post = nn.LayerNorm(width)
-        self.output_proj = nn.Linear(width, out_channels)
-        self.label_type = label_type
-        self.count = 0
+        if Silian_self.enable_ln_post:
+            Silian_self.ln_post = nn.LayerNorm(Silian_width)
+        Silian_self.output_proj = nn.Linear(Silian_width, Silian_out_channels)
+        Silian_self.label_type = Silian_label_type
+        Silian_self.count = 0
 
-    def set_cross_attention_processor(self, processor):
-        self.cross_attn_decoder.attn.attention.attn_processor = processor
+    def set_cross_attention_processor(Silian_self, processor):
+        Silian_self.cross_attn_decoder.attn.attention.attn_processor = processor
 
-    def set_default_cross_attention_processor(self):
-        self.cross_attn_decoder.attn.attention.attn_processor = CrossAttentionProcessor
+    def set_default_cross_attention_processor(Silian_self):
+        Silian_self.cross_attn_decoder.attn.attention.attn_processor = CrossAttentionProcessor
 
-    def forward(self, queries=None, query_embeddings=None, latents=None):
+    def forward(Silian_self, queries=None, query_embeddings=None, latents=None):
         if query_embeddings is None:
-            query_embeddings = self.query_proj(self.fourier_embedder(queries).to(latents.dtype))
-        self.count += query_embeddings.shape[1]
-        if self.downsample_ratio != 1:
-            latents = self.latents_proj(latents)
-        x = self.cross_attn_decoder(query_embeddings, latents)
-        if self.enable_ln_post:
-            x = self.ln_post(x)
-        occ = self.output_proj(x)
-        return occ
+            query_embeddings = Silian_self.query_proj(Silian_self.fourier_embedder(queries).to(latents.dtype))
+        Silian_self.count += query_embeddings.shape[1]
+        if Silian_self.downsample_ratio != 1:
+            latents = Silian_self.latents_proj(latents)
+        Silian_x = Silian_self.cross_attn_decoder(query_embeddings, latents)
+        if Silian_self.enable_ln_post:
+            Silian_x = Silian_self.ln_post(Silian_x)
+        Silian_occ = Silian_self.output_proj(Silian_x)
+        return Silian_occ
 
 
 def fps(
@@ -504,37 +504,37 @@ def fps(
 ):
     src = src.float()
     from torch_cluster import fps as fps_fn
-    output = fps_fn(src, batch, ratio, random_start, batch_size, ptr)
-    return output
+    Silian_output = fps_fn(src, batch, ratio, random_start, batch_size, ptr)
+    return Silian_output
 
 
 class PointCrossAttentionEncoder(nn.Module):
 
     def __init__(
-        self, *,
-        num_latents: int,
-        downsample_ratio: float,
+        Silian_self, *,
+        Silian_num_latents: int,
+        Silian_downsample_ratio: float,
         pc_size: int,
         pc_sharpedge_size: int,
-        fourier_embedder: FourierEmbedder,
-        point_feats: int,
-        width: int,
-        heads: int,
-        layers: int,
-        normal_pe: bool = False,
-        qkv_bias: bool = True,
-        use_ln_post: bool = False,
-        use_checkpoint: bool = False,
-        qk_norm: bool = False
+        Silian_fourier_embedder: FourierEmbedder,
+        Silian_point_feats: int,
+        Silian_width: int,
+        Silian_heads: int,
+        Silian_layers: int,
+        Silian_normal_pe: bool = False,
+        Silian_qkv_bias: bool = True,
+        Silian_use_ln_post: bool = False,
+        Silian_use_checkpoint: bool = False,
+        Silian_qk_norm: bool = False
     ):
 
         super().__init__()
 
-        self.use_checkpoint = use_checkpoint
-        self.num_latents = num_latents
-        self.downsample_ratio = downsample_ratio
-        self.point_feats = point_feats
-        self.normal_pe = normal_pe
+        Silian_self.use_checkpoint = Silian_use_checkpoint
+        Silian_self.num_latents = Silian_num_latents
+        Silian_self.downsample_ratio = Silian_downsample_ratio
+        Silian_self.point_feats = Silian_point_feats
+        Silian_self.normal_pe = Silian_normal_pe
 
         if pc_sharpedge_size == 0:
             print(
@@ -543,135 +543,135 @@ class PointCrossAttentionEncoder(nn.Module):
             print(
                 f'PointCrossAttentionEncoder INFO: pc_sharpedge_size is given, using pc_size={pc_size}, pc_sharpedge_size={pc_sharpedge_size}')
 
-        self.pc_size = pc_size
-        self.pc_sharpedge_size = pc_sharpedge_size
+        Silian_self.pc_size = pc_size
+        Silian_self.pc_sharpedge_size = pc_sharpedge_size
 
-        self.fourier_embedder = fourier_embedder
+        Silian_self.fourier_embedder = Silian_fourier_embedder
 
-        self.input_proj = nn.Linear(self.fourier_embedder.out_dim + point_feats, width)
-        self.cross_attn = ResidualCrossAttentionBlock(
-            width=width,
-            heads=heads,
-            qkv_bias=qkv_bias,
-            qk_norm=qk_norm
+        Silian_self.input_proj = nn.Linear(Silian_self.fourier_embedder.out_dim + Silian_point_feats, Silian_width)
+        Silian_self.cross_attn = ResidualCrossAttentionBlock(
+            Silian_width=Silian_width,
+            Silian_heads=Silian_heads,
+            Silian_qkv_bias=Silian_qkv_bias,
+            Silian_qk_norm=Silian_qk_norm
         )
 
-        self.self_attn = None
-        if layers > 0:
-            self.self_attn = Transformer(
-                n_ctx=num_latents,
-                width=width,
-                layers=layers,
-                heads=heads,
-                qkv_bias=qkv_bias,
-                qk_norm=qk_norm
+        Silian_self.self_attn = None
+        if Silian_layers > 0:
+            Silian_self.self_attn = Transformer(
+                Silian_n_ctx=Silian_num_latents,
+                Silian_width=Silian_width,
+                Silian_layers=Silian_layers,
+                Silian_heads=Silian_heads,
+                Silian_qkv_bias=Silian_qkv_bias,
+                Silian_qk_norm=Silian_qk_norm
             )
 
-        if use_ln_post:
-            self.ln_post = nn.LayerNorm(width)
+        if Silian_use_ln_post:
+            Silian_self.ln_post = nn.LayerNorm(Silian_width)
         else:
-            self.ln_post = None
+            Silian_self.ln_post = None
 
-    def sample_points_and_latents(self, pc: torch.FloatTensor, feats: Optional[torch.FloatTensor] = None):
-        B, N, D = pc.shape
-        num_pts = self.num_latents * self.downsample_ratio
+    def sample_points_and_latents(Silian_self, pc: torch.FloatTensor, feats: Optional[torch.FloatTensor] = None):
+        Silian_B, Silian_N, Silian_D = pc.shape
+        Silian_num_pts = Silian_self.num_latents * Silian_self.downsample_ratio
 
         # Compute number of latents
-        num_latents = int(num_pts / self.downsample_ratio)
+        Silian_num_latents = int(Silian_num_pts / Silian_self.downsample_ratio)
 
         # Compute the number of random and sharpedge latents
-        num_random_query = self.pc_size / (self.pc_size + self.pc_sharpedge_size) * num_latents
-        num_sharpedge_query = num_latents - num_random_query
+        Silian_num_random_query = Silian_self.pc_size / (Silian_self.pc_size + Silian_self.pc_sharpedge_size) * Silian_num_latents
+        Silian_num_sharpedge_query = Silian_num_latents - Silian_num_random_query
 
         # Split random and sharpedge surface points
-        random_pc, sharpedge_pc = torch.split(pc, [self.pc_size, self.pc_sharpedge_size], dim=1)
-        assert random_pc.shape[1] <= self.pc_size, "Random surface points size must be less than or equal to pc_size"
-        assert sharpedge_pc.shape[
-                   1] <= self.pc_sharpedge_size, "Sharpedge surface points size must be less than or equal to pc_sharpedge_size"
+        Silian_random_pc, Silian_sharpedge_pc = torch.split(pc, [Silian_self.pc_size, Silian_self.pc_sharpedge_size], dim=1)
+        assert Silian_random_pc.shape[1] <= Silian_self.pc_size, "Random surface points size must be less than or equal to pc_size"
+        assert Silian_sharpedge_pc.shape[
+                   1] <= Silian_self.pc_sharpedge_size, "Sharpedge surface points size must be less than or equal to pc_sharpedge_size"
 
         # Randomly select random surface points and random query points
-        input_random_pc_size = int(num_random_query * self.downsample_ratio)
-        random_query_ratio = num_random_query / input_random_pc_size
-        idx_random_pc = torch.randperm(random_pc.shape[1], device=random_pc.device)[:input_random_pc_size]
-        input_random_pc = random_pc[:, idx_random_pc, :]
-        flatten_input_random_pc = input_random_pc.view(B * input_random_pc_size, D)
-        N_down = int(flatten_input_random_pc.shape[0] / B)
-        batch_down = torch.arange(B).to(pc.device)
-        batch_down = torch.repeat_interleave(batch_down, N_down)
-        idx_query_random = fps(flatten_input_random_pc, batch_down, ratio=random_query_ratio)
-        query_random_pc = flatten_input_random_pc[idx_query_random].view(B, -1, D)
+        Silian_input_random_pc_size = int(Silian_num_random_query * Silian_self.downsample_ratio)
+        Silian_random_query_ratio = Silian_num_random_query / Silian_input_random_pc_size
+        Silian_idx_random_pc = torch.randperm(Silian_random_pc.shape[1], device=Silian_random_pc.device)[:Silian_input_random_pc_size]
+        Silian_input_random_pc = Silian_random_pc[:, Silian_idx_random_pc, :]
+        Silian_flatten_input_random_pc = Silian_input_random_pc.view(Silian_B * Silian_input_random_pc_size, Silian_D)
+        Silian_N_down = int(Silian_flatten_input_random_pc.shape[0] / Silian_B)
+        Silian_batch_down = torch.arange(Silian_B).to(pc.device)
+        Silian_batch_down = torch.repeat_interleave(Silian_batch_down, Silian_N_down)
+        Silian_idx_query_random = fps(Silian_flatten_input_random_pc, Silian_batch_down, ratio=Silian_random_query_ratio)
+        Silian_query_random_pc = Silian_flatten_input_random_pc[Silian_idx_query_random].view(Silian_B, -1, Silian_D)
 
         # Randomly select sharpedge surface points and sharpedge query points
-        input_sharpedge_pc_size = int(num_sharpedge_query * self.downsample_ratio)
-        if input_sharpedge_pc_size == 0:
-            input_sharpedge_pc = torch.zeros(B, 0, D, dtype=input_random_pc.dtype).to(pc.device)
-            query_sharpedge_pc = torch.zeros(B, 0, D, dtype=query_random_pc.dtype).to(pc.device)
+        Silian_input_sharpedge_pc_size = int(Silian_num_sharpedge_query * Silian_self.downsample_ratio)
+        if Silian_input_sharpedge_pc_size == 0:
+            Silian_input_sharpedge_pc = torch.zeros(Silian_B, 0, Silian_D, dtype=Silian_input_random_pc.dtype).to(pc.device)
+            Silian_query_sharpedge_pc = torch.zeros(Silian_B, 0, Silian_D, dtype=Silian_query_random_pc.dtype).to(pc.device)
         else:
-            sharpedge_query_ratio = num_sharpedge_query / input_sharpedge_pc_size
-            idx_sharpedge_pc = torch.randperm(sharpedge_pc.shape[1], device=sharpedge_pc.device)[
-                               :input_sharpedge_pc_size]
-            input_sharpedge_pc = sharpedge_pc[:, idx_sharpedge_pc, :]
-            flatten_input_sharpedge_surface_points = input_sharpedge_pc.view(B * input_sharpedge_pc_size, D)
-            N_down = int(flatten_input_sharpedge_surface_points.shape[0] / B)
-            batch_down = torch.arange(B).to(pc.device)
-            batch_down = torch.repeat_interleave(batch_down, N_down)
-            idx_query_sharpedge = fps(flatten_input_sharpedge_surface_points, batch_down, ratio=sharpedge_query_ratio)
-            query_sharpedge_pc = flatten_input_sharpedge_surface_points[idx_query_sharpedge].view(B, -1, D)
+            Silian_sharpedge_query_ratio = Silian_num_sharpedge_query / Silian_input_sharpedge_pc_size
+            Silian_idx_sharpedge_pc = torch.randperm(Silian_sharpedge_pc.shape[1], device=Silian_sharpedge_pc.device)[
+                               :Silian_input_sharpedge_pc_size]
+            Silian_input_sharpedge_pc = Silian_sharpedge_pc[:, Silian_idx_sharpedge_pc, :]
+            Silian_flatten_input_sharpedge_surface_points = Silian_input_sharpedge_pc.view(Silian_B * Silian_input_sharpedge_pc_size, Silian_D)
+            Silian_N_down = int(Silian_flatten_input_sharpedge_surface_points.shape[0] / Silian_B)
+            Silian_batch_down = torch.arange(Silian_B).to(pc.device)
+            Silian_batch_down = torch.repeat_interleave(Silian_batch_down, Silian_N_down)
+            Silian_idx_query_sharpedge = fps(Silian_flatten_input_sharpedge_surface_points, Silian_batch_down, ratio=Silian_sharpedge_query_ratio)
+            Silian_query_sharpedge_pc = Silian_flatten_input_sharpedge_surface_points[Silian_idx_query_sharpedge].view(Silian_B, -1, Silian_D)
 
         # Concatenate random and sharpedge surface points and query points
-        query_pc = torch.cat([query_random_pc, query_sharpedge_pc], dim=1)
-        input_pc = torch.cat([input_random_pc, input_sharpedge_pc], dim=1)
+        Silian_query_pc = torch.cat([Silian_query_random_pc, Silian_query_sharpedge_pc], dim=1)
+        Silian_input_pc = torch.cat([Silian_input_random_pc, Silian_input_sharpedge_pc], dim=1)
 
         # PE
-        query = self.fourier_embedder(query_pc)
-        data = self.fourier_embedder(input_pc)
+        Silian_query = Silian_self.fourier_embedder(Silian_query_pc)
+        Silian_data = Silian_self.fourier_embedder(Silian_input_pc)
 
         # Concat normal if given
-        if self.point_feats != 0:
+        if Silian_self.point_feats != 0:
 
-            random_surface_feats, sharpedge_surface_feats = torch.split(feats, [self.pc_size, self.pc_sharpedge_size],
+            Silian_random_surface_feats, Silian_sharpedge_surface_feats = torch.split(feats, [Silian_self.pc_size, Silian_self.pc_sharpedge_size],
                                                                         dim=1)
-            input_random_surface_feats = random_surface_feats[:, idx_random_pc, :]
-            flatten_input_random_surface_feats = input_random_surface_feats.view(B * input_random_pc_size, -1)
-            query_random_feats = flatten_input_random_surface_feats[idx_query_random].view(B, -1,
-                                                                                           flatten_input_random_surface_feats.shape[
+            Silian_input_random_surface_feats = Silian_random_surface_feats[:, Silian_idx_random_pc, :]
+            Silian_flatten_input_random_surface_feats = Silian_input_random_surface_feats.view(Silian_B * Silian_input_random_pc_size, -1)
+            Silian_query_random_feats = Silian_flatten_input_random_surface_feats[Silian_idx_query_random].view(Silian_B, -1,
+                                                                                           Silian_flatten_input_random_surface_feats.shape[
                                                                                                -1])
 
-            if input_sharpedge_pc_size == 0:
-                input_sharpedge_surface_feats = torch.zeros(B, 0, self.point_feats,
-                                                            dtype=input_random_surface_feats.dtype).to(pc.device)
-                query_sharpedge_feats = torch.zeros(B, 0, self.point_feats, dtype=query_random_feats.dtype).to(
+            if Silian_input_sharpedge_pc_size == 0:
+                Silian_input_sharpedge_surface_feats = torch.zeros(Silian_B, 0, Silian_self.point_feats,
+                                                            dtype=Silian_input_random_surface_feats.dtype).to(pc.device)
+                Silian_query_sharpedge_feats = torch.zeros(Silian_B, 0, Silian_self.point_feats, dtype=Silian_query_random_feats.dtype).to(
                     pc.device)
             else:
-                input_sharpedge_surface_feats = sharpedge_surface_feats[:, idx_sharpedge_pc, :]
-                flatten_input_sharpedge_surface_feats = input_sharpedge_surface_feats.view(B * input_sharpedge_pc_size,
+                Silian_input_sharpedge_surface_feats = Silian_sharpedge_surface_feats[:, Silian_idx_sharpedge_pc, :]
+                Silian_flatten_input_sharpedge_surface_feats = Silian_input_sharpedge_surface_feats.view(Silian_B * Silian_input_sharpedge_pc_size,
                                                                                            -1)
-                query_sharpedge_feats = flatten_input_sharpedge_surface_feats[idx_query_sharpedge].view(B, -1,
-                                                                                                        flatten_input_sharpedge_surface_feats.shape[
+                Silian_query_sharpedge_feats = Silian_flatten_input_sharpedge_surface_feats[Silian_idx_query_sharpedge].view(Silian_B, -1,
+                                                                                                        Silian_flatten_input_sharpedge_surface_feats.shape[
                                                                                                             -1])
 
-            query_feats = torch.cat([query_random_feats, query_sharpedge_feats], dim=1)
-            input_feats = torch.cat([input_random_surface_feats, input_sharpedge_surface_feats], dim=1)
+            Silian_query_feats = torch.cat([Silian_query_random_feats, Silian_query_sharpedge_feats], dim=1)
+            Silian_input_feats = torch.cat([Silian_input_random_surface_feats, Silian_input_sharpedge_surface_feats], dim=1)
 
-            if self.normal_pe:
-                query_normal_pe = self.fourier_embedder(query_feats[..., :3])
-                input_normal_pe = self.fourier_embedder(input_feats[..., :3])
-                query_feats = torch.cat([query_normal_pe, query_feats[..., 3:]], dim=-1)
-                input_feats = torch.cat([input_normal_pe, input_feats[..., 3:]], dim=-1)
+            if Silian_self.normal_pe:
+                Silian_query_normal_pe = Silian_self.fourier_embedder(Silian_query_feats[..., :3])
+                Silian_input_normal_pe = Silian_self.fourier_embedder(Silian_input_feats[..., :3])
+                Silian_query_feats = torch.cat([Silian_query_normal_pe, Silian_query_feats[..., 3:]], dim=-1)
+                Silian_input_feats = torch.cat([Silian_input_normal_pe, Silian_input_feats[..., 3:]], dim=-1)
 
-            query = torch.cat([query, query_feats], dim=-1)
-            data = torch.cat([data, input_feats], dim=-1)
+            Silian_query = torch.cat([Silian_query, Silian_query_feats], dim=-1)
+            Silian_data = torch.cat([Silian_data, Silian_input_feats], dim=-1)
 
-        if input_sharpedge_pc_size == 0:
-            query_sharpedge_pc = torch.zeros(B, 1, D).to(pc.device)
-            input_sharpedge_pc = torch.zeros(B, 1, D).to(pc.device)
+        if Silian_input_sharpedge_pc_size == 0:
+            Silian_query_sharpedge_pc = torch.zeros(Silian_B, 1, Silian_D).to(pc.device)
+            Silian_input_sharpedge_pc = torch.zeros(Silian_B, 1, Silian_D).to(pc.device)
 
-        return query.view(B, -1, query.shape[-1]), data.view(B, -1, data.shape[-1]), [query_pc, input_pc,
-                                                                                      query_random_pc, input_random_pc,
-                                                                                      query_sharpedge_pc,
-                                                                                      input_sharpedge_pc]
+        return Silian_query.view(Silian_B, -1, Silian_query.shape[-1]), Silian_data.view(Silian_B, -1, Silian_data.shape[-1]), [Silian_query_pc, Silian_input_pc,
+                                                                                      Silian_query_random_pc, Silian_input_random_pc,
+                                                                                      Silian_query_sharpedge_pc,
+                                                                                      Silian_input_sharpedge_pc]
 
-    def forward(self, pc, feats):
+    def forward(Silian_self, pc, feats):
         """
 
         Args:
@@ -682,18 +682,18 @@ class PointCrossAttentionEncoder(nn.Module):
 
         """
 
-        query, data, pc_infos = self.sample_points_and_latents(pc, feats)
+        Silian_query, Silian_data, Silian_pc_infos = Silian_self.sample_points_and_latents(pc, feats)
 
-        query = self.input_proj(query)
-        query = query
-        data = self.input_proj(data)
-        data = data
+        Silian_query = Silian_self.input_proj(Silian_query)
+        Silian_query = Silian_query
+        Silian_data = Silian_self.input_proj(Silian_data)
+        Silian_data = Silian_data
 
-        latents = self.cross_attn(query, data)
-        if self.self_attn is not None:
-            latents = self.self_attn(latents)
+        Silian_latents = Silian_self.cross_attn(Silian_query, Silian_data)
+        if Silian_self.self_attn is not None:
+            Silian_latents = Silian_self.self_attn(Silian_latents)
 
-        if self.ln_post is not None:
-            latents = self.ln_post(latents)
+        if Silian_self.ln_post is not None:
+            Silian_latents = Silian_self.ln_post(Silian_latents)
 
-        return latents, pc_infos
+        return Silian_latents, Silian_pc_infos

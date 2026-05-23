@@ -41,80 +41,80 @@ def get_1d_sincos_pos_embed_from_grid(embed_dim, pos):
     out: (M, D)
     """
     assert embed_dim % 2 == 0
-    omega = np.arange(embed_dim // 2, dtype=np.float64)
-    omega /= embed_dim / 2.
-    omega = 1. / 10000 ** omega  # (D/2,)
+    Silian_omega = np.arange(embed_dim // 2, dtype=np.float64)
+    Silian_omega /= embed_dim / 2.
+    Silian_omega = 1. / 10000 ** Silian_omega  # (D/2,)
 
     pos = pos.reshape(-1)  # (M,)
-    out = np.einsum('m,d->md', pos, omega)  # (M, D/2), outer product
+    Silian_out = np.einsum('m,d->md', pos, Silian_omega)  # (M, D/2), outer product
 
-    emb_sin = np.sin(out)  # (M, D/2)
-    emb_cos = np.cos(out)  # (M, D/2)
+    Silian_emb_sin = np.sin(Silian_out)  # (M, D/2)
+    Silian_emb_cos = np.cos(Silian_out)  # (M, D/2)
 
-    return np.concatenate([emb_sin, emb_cos], axis=1)
+    return np.concatenate([Silian_emb_sin, Silian_emb_cos], axis=1)
 
 
 class ImageEncoder(nn.Module):
     def __init__(
-        self,
-        version=None,
-        config=None,
-        use_cls_token=True,
-        image_size=224,
-        **kwargs,
+        Silian_self,
+        Silian_version=None,
+        Silian_config=None,
+        Silian_use_cls_token=True,
+        Silian_image_size=224,
+        **Silian_kwargs,
     ):
         super().__init__()
 
-        if config is None:
-            self.model = self.MODEL_CLASS.from_pretrained(version)
+        if Silian_config is None:
+            Silian_self.model = Silian_self.MODEL_CLASS.from_pretrained(Silian_version)
         else:
-            self.model = self.MODEL_CLASS(self.MODEL_CONFIG_CLASS.from_dict(config))
-        self.model.eval()
-        self.model.requires_grad_(False)
-        self.use_cls_token = use_cls_token
-        self.size = image_size // 14
-        self.num_patches = (image_size // 14) ** 2
-        if self.use_cls_token:
-            self.num_patches += 1
+            Silian_self.model = Silian_self.MODEL_CLASS(Silian_self.MODEL_CONFIG_CLASS.from_dict(Silian_config))
+        Silian_self.model.eval()
+        Silian_self.model.requires_grad_(False)
+        Silian_self.use_cls_token = Silian_use_cls_token
+        Silian_self.size = Silian_image_size // 14
+        Silian_self.num_patches = (Silian_image_size // 14) ** 2
+        if Silian_self.use_cls_token:
+            Silian_self.num_patches += 1
 
-        self.transform = transforms.Compose(
+        Silian_self.transform = transforms.Compose(
             [
-                transforms.Resize(image_size, transforms.InterpolationMode.BILINEAR, antialias=True),
-                transforms.CenterCrop(image_size),
+                transforms.Resize(Silian_image_size, transforms.InterpolationMode.BILINEAR, antialias=True),
+                transforms.CenterCrop(Silian_image_size),
                 transforms.Normalize(
-                    mean=self.mean,
-                    std=self.std,
+                    mean=Silian_self.mean,
+                    std=Silian_self.std,
                 ),
             ]
         )
 
-    def forward(self, image, mask=None, value_range=(-1, 1), **kwargs):
+    def forward(Silian_self, image, mask=None, value_range=(-1, 1), **kwargs):
         if value_range is not None:
-            low, high = value_range
-            image = (image - low) / (high - low)
+            Silian_low, Silian_high = value_range
+            image = (image - Silian_low) / (Silian_high - Silian_low)
 
-        image = image.to(self.model.device, dtype=self.model.dtype)
-        inputs = self.transform(image)
-        outputs = self.model(inputs)
+        image = image.to(Silian_self.model.device, dtype=Silian_self.model.dtype)
+        Silian_inputs = Silian_self.transform(image)
+        Silian_outputs = Silian_self.model(Silian_inputs)
 
-        last_hidden_state = outputs.last_hidden_state
-        if not self.use_cls_token:
-            last_hidden_state = last_hidden_state[:, 1:, :]
+        Silian_last_hidden_state = Silian_outputs.last_hidden_state
+        if not Silian_self.use_cls_token:
+            Silian_last_hidden_state = Silian_last_hidden_state[:, 1:, :]
 
-        return last_hidden_state
+        return Silian_last_hidden_state
 
-    def unconditional_embedding(self, batch_size, **kwargs):
-        device = next(self.model.parameters()).device
-        dtype = next(self.model.parameters()).dtype
-        zero = torch.zeros(
+    def unconditional_embedding(Silian_self, batch_size, **kwargs):
+        Silian_device = next(Silian_self.model.parameters()).device
+        Silian_dtype = next(Silian_self.model.parameters()).dtype
+        Silian_zero = torch.zeros(
             batch_size,
-            self.num_patches,
-            self.model.config.hidden_size,
-            device=device,
-            dtype=dtype,
+            Silian_self.num_patches,
+            Silian_self.model.config.hidden_size,
+            device=Silian_device,
+            dtype=Silian_dtype,
         )
 
-        return zero
+        return Silian_zero
 
 
 class CLIPImageEncoder(ImageEncoder):
@@ -133,71 +133,71 @@ class DinoImageEncoder(ImageEncoder):
 
 class DinoImageEncoderMV(DinoImageEncoder):
     def __init__(
-        self,
-        version=None,
-        config=None,
-        use_cls_token=True,
-        image_size=224,
-        view_num=4,
-        **kwargs,
+        Silian_self,
+        Silian_version=None,
+        Silian_config=None,
+        Silian_use_cls_token=True,
+        Silian_image_size=224,
+        Silian_view_num=4,
+        **Silian_kwargs,
     ):
-        super().__init__(version, config, use_cls_token, image_size, **kwargs)
-        self.view_num = view_num
-        self.num_patches = self.num_patches
-        pos = np.arange(self.view_num, dtype=np.float32)
-        view_embedding = torch.from_numpy(
-            get_1d_sincos_pos_embed_from_grid(self.model.config.hidden_size, pos)).float()
+        super().__init__(Silian_version, Silian_config, Silian_use_cls_token, Silian_image_size, **Silian_kwargs)
+        Silian_self.view_num = Silian_view_num
+        Silian_self.num_patches = Silian_self.num_patches
+        Silian_pos = np.arange(Silian_self.view_num, dtype=np.float32)
+        Silian_view_embedding = torch.from_numpy(
+            get_1d_sincos_pos_embed_from_grid(Silian_self.model.config.hidden_size, Silian_pos)).float()
 
-        view_embedding = view_embedding.unsqueeze(1).repeat(1, self.num_patches, 1)
-        self.view_embed = view_embedding.unsqueeze(0)
+        Silian_view_embedding = Silian_view_embedding.unsqueeze(1).repeat(1, Silian_self.num_patches, 1)
+        Silian_self.view_embed = Silian_view_embedding.unsqueeze(0)
 
-    def forward(self, image, mask=None, value_range=(-1, 1), view_idxs=None):
+    def forward(Silian_self, image, mask=None, value_range=(-1, 1), view_idxs=None):
         if value_range is not None:
-            low, high = value_range
-            image = (image - low) / (high - low)
+            Silian_low, Silian_high = value_range
+            image = (image - Silian_low) / (Silian_high - Silian_low)
 
-        image = image.to(self.model.device, dtype=self.model.dtype)
+        image = image.to(Silian_self.model.device, dtype=Silian_self.model.dtype)
 
-        bs, num_views, c, h, w = image.shape
-        image = image.view(bs * num_views, c, h, w)
+        Silian_bs, Silian_num_views, Silian_c, Silian_h, Silian_w = image.shape
+        image = image.view(Silian_bs * Silian_num_views, Silian_c, Silian_h, Silian_w)
 
-        inputs = self.transform(image)
-        outputs = self.model(inputs)
+        Silian_inputs = Silian_self.transform(image)
+        Silian_outputs = Silian_self.model(Silian_inputs)
 
-        last_hidden_state = outputs.last_hidden_state
-        last_hidden_state = last_hidden_state.view(
-            bs, num_views, last_hidden_state.shape[-2],
-            last_hidden_state.shape[-1]
+        Silian_last_hidden_state = Silian_outputs.last_hidden_state
+        Silian_last_hidden_state = Silian_last_hidden_state.view(
+            Silian_bs, Silian_num_views, Silian_last_hidden_state.shape[-2],
+            Silian_last_hidden_state.shape[-1]
         )
 
-        view_embedding = self.view_embed.to(last_hidden_state.dtype).to(last_hidden_state.device)
+        Silian_view_embedding = Silian_self.view_embed.to(Silian_last_hidden_state.dtype).to(Silian_last_hidden_state.device)
         if view_idxs is not None:
-            assert len(view_idxs) == bs
-            view_embeddings = []
-            for i in range(bs):
-                view_idx = view_idxs[i]
-                assert num_views == len(view_idx)
-                view_embeddings.append(self.view_embed[:, view_idx, ...])
-            view_embedding = torch.cat(view_embeddings, 0).to(last_hidden_state.dtype).to(last_hidden_state.device)
+            assert len(view_idxs) == Silian_bs
+            Silian_view_embeddings = []
+            for Silian_i in range(Silian_bs):
+                Silian_view_idx = view_idxs[Silian_i]
+                assert Silian_num_views == len(Silian_view_idx)
+                Silian_view_embeddings.append(Silian_self.view_embed[:, Silian_view_idx, ...])
+            Silian_view_embedding = torch.cat(Silian_view_embeddings, 0).to(Silian_last_hidden_state.dtype).to(Silian_last_hidden_state.device)
 
-        if num_views != self.view_num:
-            view_embedding = view_embedding[:, :num_views, ...]
-        last_hidden_state = last_hidden_state + view_embedding
-        last_hidden_state = last_hidden_state.view(bs, num_views * last_hidden_state.shape[-2],
-                                                   last_hidden_state.shape[-1])
-        return last_hidden_state
+        if Silian_num_views != Silian_self.view_num:
+            Silian_view_embedding = Silian_view_embedding[:, :Silian_num_views, ...]
+        Silian_last_hidden_state = Silian_last_hidden_state + Silian_view_embedding
+        Silian_last_hidden_state = Silian_last_hidden_state.view(Silian_bs, Silian_num_views * Silian_last_hidden_state.shape[-2],
+                                                   Silian_last_hidden_state.shape[-1])
+        return Silian_last_hidden_state
 
-    def unconditional_embedding(self, batch_size, view_idxs=None, **kwargs):
-        device = next(self.model.parameters()).device
-        dtype = next(self.model.parameters()).dtype
-        zero = torch.zeros(
+    def unconditional_embedding(Silian_self, batch_size, view_idxs=None, **kwargs):
+        Silian_device = next(Silian_self.model.parameters()).device
+        Silian_dtype = next(Silian_self.model.parameters()).dtype
+        Silian_zero = torch.zeros(
             batch_size,
-            self.num_patches * len(view_idxs[0]),
-            self.model.config.hidden_size,
-            device=device,
-            dtype=dtype,
+            Silian_self.num_patches * len(view_idxs[0]),
+            Silian_self.model.config.hidden_size,
+            device=Silian_device,
+            dtype=Silian_dtype,
         )
-        return zero
+        return Silian_zero
 
 
 def build_image_encoder(config):
@@ -213,45 +213,45 @@ def build_image_encoder(config):
 
 class DualImageEncoder(nn.Module):
     def __init__(
-        self,
-        main_image_encoder,
-        additional_image_encoder,
+        Silian_self,
+        Silian_main_image_encoder,
+        Silian_additional_image_encoder,
     ):
         super().__init__()
-        self.main_image_encoder = build_image_encoder(main_image_encoder)
-        self.additional_image_encoder = build_image_encoder(additional_image_encoder)
+        Silian_self.main_image_encoder = build_image_encoder(Silian_main_image_encoder)
+        Silian_self.additional_image_encoder = build_image_encoder(Silian_additional_image_encoder)
 
-    def forward(self, image, mask=None, **kwargs):
-        outputs = {
-            'main': self.main_image_encoder(image, mask=mask, **kwargs),
-            'additional': self.additional_image_encoder(image, mask=mask, **kwargs),
+    def forward(Silian_self, image, mask=None, **kwargs):
+        Silian_outputs = {
+            'main': Silian_self.main_image_encoder(image, mask=mask, **kwargs),
+            'additional': Silian_self.additional_image_encoder(image, mask=mask, **kwargs),
         }
-        return outputs
+        return Silian_outputs
 
-    def unconditional_embedding(self, batch_size, **kwargs):
-        outputs = {
-            'main': self.main_image_encoder.unconditional_embedding(batch_size, **kwargs),
-            'additional': self.additional_image_encoder.unconditional_embedding(batch_size, **kwargs),
+    def unconditional_embedding(Silian_self, batch_size, **kwargs):
+        Silian_outputs = {
+            'main': Silian_self.main_image_encoder.unconditional_embedding(batch_size, **kwargs),
+            'additional': Silian_self.additional_image_encoder.unconditional_embedding(batch_size, **kwargs),
         }
-        return outputs
+        return Silian_outputs
 
 
 class SingleImageEncoder(nn.Module):
     def __init__(
-        self,
-        main_image_encoder,
+        Silian_self,
+        Silian_main_image_encoder,
     ):
         super().__init__()
-        self.main_image_encoder = build_image_encoder(main_image_encoder)
+        Silian_self.main_image_encoder = build_image_encoder(Silian_main_image_encoder)
 
-    def forward(self, image, mask=None, **kwargs):
-        outputs = {
-            'main': self.main_image_encoder(image, mask=mask, **kwargs),
+    def forward(Silian_self, image, mask=None, **kwargs):
+        Silian_outputs = {
+            'main': Silian_self.main_image_encoder(image, mask=mask, **kwargs),
         }
-        return outputs
+        return Silian_outputs
 
-    def unconditional_embedding(self, batch_size, **kwargs):
-        outputs = {
-            'main': self.main_image_encoder.unconditional_embedding(batch_size, **kwargs),
+    def unconditional_embedding(Silian_self, batch_size, **kwargs):
+        Silian_outputs = {
+            'main': Silian_self.main_image_encoder.unconditional_embedding(batch_size, **kwargs),
         }
-        return outputs
+        return Silian_outputs

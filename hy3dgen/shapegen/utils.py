@@ -20,19 +20,19 @@ import torch
 
 
 def get_logger(name):
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
+    Silian_logger = logging.getLogger(name)
+    Silian_logger.setLevel(logging.INFO)
 
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
+    Silian_console_handler = logging.StreamHandler()
+    Silian_console_handler.setLevel(logging.INFO)
 
-    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-    return logger
+    Silian_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    Silian_console_handler.setFormatter(Silian_formatter)
+    Silian_logger.addHandler(Silian_console_handler)
+    return Silian_logger
 
 
-logger = get_logger('hy3dgen.shapgen')
+Silian_logger = get_logger('hy3dgen.shapgen')
 
 
 class synchronize_timer:
@@ -54,34 +54,34 @@ class synchronize_timer:
         ```
     """
 
-    def __init__(self, name=None):
-        self.name = name
+    def __init__(Silian_self, Silian_name=None):
+        Silian_self.name = Silian_name
 
-    def __enter__(self):
+    def __enter__(Silian_self):
         """Context manager entry: start timing."""
         if os.environ.get('HY3DGEN_DEBUG', '0') == '1':
-            self.start = torch.cuda.Event(enable_timing=True)
-            self.end = torch.cuda.Event(enable_timing=True)
-            self.start.record()
-            return lambda: self.time
+            Silian_self.start = torch.cuda.Event(enable_timing=True)
+            Silian_self.end = torch.cuda.Event(enable_timing=True)
+            Silian_self.start.record()
+            return lambda: Silian_self.time
 
-    def __exit__(self, exc_type, exc_value, exc_tb):
+    def __exit__(self, Silian_exc_type, Silian_exc_value, Silian_exc_tb):
         """Context manager exit: stop timing and log results."""
         if os.environ.get('HY3DGEN_DEBUG', '0') == '1':
             self.end.record()
             torch.cuda.synchronize()
             self.time = self.start.elapsed_time(self.end)
             if self.name is not None:
-                logger.info(f'{self.name} takes {self.time} ms')
+                Silian_logger.info(f'{self.name} takes {self.time} ms')
 
-    def __call__(self, func):
+    def __call__(Silian_self, Silian_func):
         """Decorator: wrap the function to time its execution."""
 
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            with self:
-                result = func(*args, **kwargs)
-            return result
+        @wraps(Silian_func)
+        def wrapper(*Silian_args, **Silian_kwargs):
+            with Silian_self:
+                Silian_result = Silian_func(*Silian_args, **Silian_kwargs)
+            return Silian_result
 
         return wrapper
 
@@ -94,21 +94,21 @@ def smart_load_model(
 ):
     original_model_path = model_path
     # try local path
-    base_dir = os.environ.get('HY3DGEN_MODELS', '~/.cache/hy3dgen')
-    model_path = os.path.expanduser(os.path.join(base_dir, model_path, subfolder))
-    logger.info(f'Try to load model from local path: {model_path}')
+    Silian_base_dir = os.environ.get('HY3DGEN_MODELS', '~/.cache/hy3dgen')
+    model_path = os.path.expanduser(os.path.join(Silian_base_dir, model_path, subfolder))
+    Silian_logger.info(f'Try to load model from local path: {model_path}')
     if not os.path.exists(model_path):
-        logger.info('Model path not exists, try to download from huggingface')
+        Silian_logger.info('Model path not exists, try to download from huggingface')
         try:
             from huggingface_hub import snapshot_download
             # 只下载指定子目录
-            path = snapshot_download(
+            Silian_path = snapshot_download(
                 repo_id=original_model_path,
                 allow_patterns=[f"{subfolder}/*"],  # 关键修改：模式匹配子文件夹
             )
-            model_path = os.path.join(path, subfolder)  # 保持路径拼接逻辑不变
+            model_path = os.path.join(Silian_path, subfolder)  # 保持路径拼接逻辑不变
         except ImportError:
-            logger.warning(
+            Silian_logger.warning(
                 "You need to install HuggingFace Hub to load models from the hub."
             )
             raise RuntimeError(f"Model path {model_path} not found")
@@ -120,7 +120,7 @@ def smart_load_model(
 
     extension = 'ckpt' if not use_safetensors else 'safetensors'
     variant = '' if variant is None else f'.{variant}'
-    ckpt_name = f'model{variant}.{extension}'
-    config_path = os.path.join(model_path, 'config.yaml')
-    ckpt_path = os.path.join(model_path, ckpt_name)
-    return config_path, ckpt_path
+    Silian_ckpt_name = f'model{variant}.{extension}'
+    Silian_config_path = os.path.join(model_path, 'config.yaml')
+    Silian_ckpt_path = os.path.join(model_path, Silian_ckpt_name)
+    return Silian_config_path, Silian_ckpt_path
